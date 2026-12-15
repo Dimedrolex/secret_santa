@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Secret Santa</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-space: #0B0F19;
+      --bg-midnight: #1A103C;
+      --neon-mint: #00FFC2;
+      --neon-amber: #FFB800;
+      --neon-amber-dim: rgba(255, 184, 0, 0.18);
+      --glass-bg: rgba(15, 21, 38, 0.64);
+      --glass-border: rgba(0, 255, 194, 0.24);
+      --text-main: #F4F7FF;
+      --text-muted: #8E9BB8;
+      --danger: #FF4D6D;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(0, 255, 194, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(255, 184, 0, 0.13), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(114, 46, 209, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--bg-space) 0%, var(--bg-midnight) 100%);
+      color: var(--text-main);
+      font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sway-item,
+      .orb-ring,
+      .orb-ring-amber,
+      .skeleton-box,
+      .screen,
+      .slot-card.filled,
+      .target-name.focus-in {
+        animation: none !important;
+      }
+      .flip-card {
+        transition-duration: 0.05s !important;
+      }
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.92), rgba(0, 255, 194, 0.45) 55%, transparent 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 45;
+      transition: opacity 0.45s ease-out;
+    }
+
+    .flash-overlay.active {
+      opacity: 1;
+      transition: none;
+    }
+
+    .top-garland {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto 4px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .top-garland svg {
+      width: 100%;
+      height: 82px;
+      display: block;
+      overflow: visible;
+    }
+
+    .sway-item {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: gentleSwing 3.8s ease-in-out infinite;
+    }
+
+    .sway-item:nth-child(even) {
+      animation-duration: 4.5s;
+      animation-delay: -1.6s;
+    }
+
+    @keyframes gentleSwing {
+      0%, 100% { transform: rotate(-3.5deg); }
+      50% { transform: rotate(3.5deg); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 0 16px 104px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-header {
+      text-align: center;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: linear-gradient(95deg, #FFFFFF 12%, var(--neon-mint) 55%, var(--neon-amber) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(0, 255, 194, 0.18));
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 21, 38, 0.72);
+      border: 1px solid rgba(0, 255, 194, 0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: rgba(0, 255, 194, 0.18);
+      color: var(--neon-mint);
+      box-shadow: inset 0 0 0 1px rgba(0, 255, 194, 0.4);
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow:
+        0 20px 50px rgba(4, 7, 16, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .screen {
+      display: none;
+      animation: screenIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .skeleton-box {
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(0,255,194,0.09) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .load-error-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 77, 109, 0.12);
+      border: 1px solid rgba(255, 77, 109, 0.35);
+      text-align: center;
+    }
+
+    .load-error-text {
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 10px;
+    }
+
+    .portal-wrap {
+      text-align: center;
+      padding: 26px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .portal-heading {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .portal-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      max-width: 290px;
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+
+    .orb-trigger {
+      position: relative;
+      width: 192px;
+      height: 192px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px auto 24px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .orb-trigger:active {
+      transform: scale(0.92);
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 255, 194, 0.45);
+      box-shadow:
+        0 0 35px rgba(0, 255, 194, 0.28),
+        inset 0 0 28px rgba(0, 255, 194, 0.22);
+      animation: orbPulse 2.8s infinite ease-in-out;
+    }
+
+    .orb-ring-amber {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 184, 0, 0.55);
+      animation: spinSlow 14s linear infinite;
+    }
+
+    .orb-core {
+      position: relative;
+      width: 134px;
+      height: 134px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35), transparent 40%),
+        radial-gradient(circle at 50% 50%, #00FFC2 0%, #068D72 62%, #0B192C 100%);
+      box-shadow:
+        0 0 45px rgba(0, 255, 194, 0.55),
+        0 0 80px rgba(255, 184, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #061018;
+      z-index: 2;
+    }
+
+    .orb-core svg {
+      width: 42px;
+      height: 42px;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.25));
+    }
+
+    .orb-label {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.07); opacity: 0.55; }
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .garland-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .section-cap {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .counter-readout {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--neon-mint);
+      text-shadow: 0 0 14px rgba(0, 255, 194, 0.45);
+    }
+
+    .counter-readout span {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .garland-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 12px;
+      border-radius: 18px;
+      background: rgba(7, 11, 22, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .garland-wire {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 50%;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(0,255,194,0.25), rgba(255,184,0,0.25));
+      transform: translateY(-50%);
+      z-index: 1;
+    }
+
+    .bulb {
+      position: relative;
+      z-index: 2;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #1B243B;
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bulb.lit-mint {
+      background: var(--neon-mint);
+      border-color: #FFFFFF;
+      box-shadow: 0 0 12px var(--neon-mint), 0 0 24px rgba(0, 255, 194, 0.65);
+      transform: scale(1.15);
+    }
+
+    .bulb.lit-amber {
+      background: var(--neon-amber);
+      border-color: #FFFFFF;
+      box-shadow: 0 0 12px var(--neon-amber), 0 0 24px rgba(255, 184, 0, 0.65);
+      transform: scale(1.15);
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .slot-card {
+      position: relative;
+      border-radius: 18px;
+      padding: 12px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      min-height: 94px;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+
+    .slot-card.filled {
+      background: linear-gradient(155deg, rgba(0, 255, 194, 0.12), rgba(255, 184, 0, 0.06));
+      border: 1px solid rgba(0, 255, 194, 0.36);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      animation: springPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .slot-card.filled.is-me {
+      border-color: var(--neon-amber);
+      box-shadow: 0 0 20px rgba(255, 184, 0, 0.18);
+    }
+
+    .slot-card.empty {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px dashed rgba(142, 155, 184, 0.28);
+    }
+
+    @keyframes springPop {
+      0% { opacity: 0; transform: scale(0.65); }
+      75% { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .avatar-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .filled .avatar-ring {
+      background: radial-gradient(circle at 30% 30%, rgba(0,255,194,0.35), rgba(11,15,25,0.9));
+      border: 1.5px solid var(--neon-mint);
+      color: var(--neon-mint);
+      box-shadow: 0 0 14px rgba(0, 255, 194, 0.3);
+    }
+
+    .filled.is-me .avatar-ring {
+      border-color: var(--neon-amber);
+      color: var(--neon-amber);
+      box-shadow: 0 0 14px rgba(255, 184, 0, 0.35);
+    }
+
+    .empty .avatar-ring {
+      border: 1px dashed rgba(142, 155, 184, 0.35);
+      color: rgba(142, 155, 184, 0.45);
+      font-size: 16px;
+    }
+
+    .slot-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    .empty .slot-name {
+      color: rgba(142, 155, 184, 0.45);
+      font-weight: 500;
+    }
+
+    .lobby-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.4;
+      padding: 4px 6px 0;
+    }
+
+    .btn-neon {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      margin-top: 14px;
+    }
+
+    .btn-neon:active { transform: scale(0.97); }
+    .btn-neon:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-mint {
+      background: linear-gradient(135deg, #00FFC2 0%, #00C999 100%);
+      color: #06121A;
+      box-shadow: 0 8px 26px rgba(0, 255, 194, 0.32);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #FFB800 0%, #FF8A00 100%);
+      color: #160D00;
+      box-shadow: 0 8px 26px rgba(255, 184, 0, 0.34);
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+    }
+
+    .admin-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(255, 184, 0, 0.06);
+      border: 1px dashed rgba(255, 184, 0, 0.35);
+    }
+
+    .admin-head {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--neon-amber);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .admin-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-admin {
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(11, 15, 25, 0.72);
+      color: var(--text-main);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-admin.on {
+      border-color: var(--neon-mint);
+      color: var(--neon-mint);
+    }
+
+    .draw-stage {
+      perspective: 1200px;
+      width: 100%;
+      max-width: 340px;
+      margin: 4px auto 14px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 410px;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 28px;
+      padding: 22px 20px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1.5px solid rgba(0, 255, 194, 0.35);
+      box-shadow:
+        0 24px 60px rgba(3, 6, 14, 0.75),
+        inset 0 0 32px rgba(0, 255, 194, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      border-color: rgba(255, 184, 0, 0.5);
+      box-shadow:
+        0 24px 60px rgba(3, 6, 14, 0.75),
+        inset 0 0 36px rgba(255, 184, 0, 0.1);
+    }
+
+    .mystery-art {
+      position: relative;
+      width: 164px;
+      height: 164px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 255, 194, 0.35);
+      box-shadow: 0 0 35px rgba(0, 255, 194, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(0,255,194,0.18), rgba(11,15,25,0.95));
+      margin: 8px 0;
+    }
+
+    .mystery-art img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.88;
+    }
+
+    .hold-zone {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      border: none;
+      background: transparent;
+      border-radius: 50%;
+    }
+
+    .hold-svg {
+      position: absolute;
+      inset: 0;
+      width: 104px;
+      height: 104px;
+      transform: rotate(-90deg);
+    }
+
+    .hold-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 5;
+    }
+
+    .hold-progress {
+      fill: none;
+      stroke: var(--neon-mint);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 289;
+      stroke-dashoffset: 289;
+      filter: drop-shadow(0 0 6px var(--neon-mint));
+    }
+
+    .hold-btn-inner {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(0,255,194,0.28), rgba(15,21,38,0.95));
+      border: 1px solid rgba(0, 255, 194, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--neon-mint);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: transform 0.18s ease, background 0.2s ease;
+    }
+
+    .hold-zone.pressing .hold-btn-inner {
+      transform: scale(0.92);
+      background: radial-gradient(circle, rgba(0,255,194,0.45), rgba(15,21,38,0.95));
+    }
+
+    .target-badge {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--neon-amber);
+      background: var(--neon-amber-dim);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .reveal-box-thumb {
+      width: 112px;
+      height: 112px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 184, 0, 0.45);
+      box-shadow: 0 0 30px rgba(255, 184, 0, 0.25);
+      background: radial-gradient(circle, rgba(255,184,0,0.22), rgba(11,15,25,0.95));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reveal-box-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .target-name {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #FFFFFF, var(--neon-amber));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 6px 0 4px;
+      transition: filter 0.4s ease, opacity 0.4s ease;
+    }
+
+    .target-name.focus-in {
+      animation: focusReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes focusReveal {
+      0% { filter: blur(18px); opacity: 0.2; transform: scale(0.94); }
+      100% { filter: blur(0); opacity: 1; transform: scale(1); }
+    }
+
+    .blurred {
+      filter: blur(15px) !important;
+      opacity: 0.45 !important;
+    }
+
+    .handle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(0, 255, 194, 0.12);
+      border: 1px solid rgba(0, 255, 194, 0.32);
+      color: var(--neon-mint);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .handle-chip:active {
+      transform: scale(0.95);
+    }
+
+    .card-actions {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .card-actions .btn-neon {
+      margin-top: 0;
+      padding: 13px 10px;
+      font-size: 11px;
+    }
+
+    .status-toast {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--neon-mint);
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+  <div id="flash-overlay" class="flash-overlay"></div>
+
+  <div class="top-garland" aria-hidden="true">
+    <svg viewBox="0 0 460 82">
+      <defs>
+        <radialGradient id="orbMint" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stop-color="#C8FFF0" />
+          <stop offset="50%" stop-color="#00FFC2" />
+          <stop offset="100%" stop-color="#045C4A" />
+        </radialGradient>
+        <radialGradient id="orbGold" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stop-color="#FFF2C2" />
+          <stop offset="50%" stop-color="#FFB800" />
+          <stop offset="100%" stop-color="#7D4200" />
+        </radialGradient>
+      </defs>
+
+      <path d="M 8 4 Q 120 34 230 8 Q 340 34 452 4" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" />
+
+      <g class="sway-item">
+        <line x1="56" y1="14" x2="56" y2="30" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="53.5" y="29" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="56" cy="42" r="9.5" fill="url(#orbMint)" />
+        <circle cx="53.2" cy="39" r="2.4" fill="rgba(255,255,255,0.65)" />
+      </g>
+
+      <g class="sway-item">
+        <line x1="120" y1="21" x2="120" y2="42" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="117.5" y="41" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="120" cy="55" r="11" fill="url(#orbGold)" />
+        <circle cx="116.8" cy="51.5" r="2.8" fill="rgba(255,255,255,0.65)" />
+      </g>
+
+      <g class="sway-item">
+        <line x1="180" y1="15" x2="180" y2="29" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="177.5" y="28" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="180" cy="40" r="8.5" fill="url(#orbMint)" />
+        <circle cx="177.6" cy="37.5" r="2.1" fill="rgba(255,255,255,0.65)" />
+      </g>
+
+      <g class="sway-item">
+        <line x1="230" y1="8" x2="230" y2="23" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="227.5" y="22" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="230" cy="34" r="9" fill="url(#orbGold)" />
+        <circle cx="227.4" cy="31.2" r="2.2" fill="rgba(255,255,255,0.65)" />
+      </g>
+
+      <g class="sway-item">
+        <line x1="280" y1="15" x2="280" y2="29" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="277.5" y="28" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="280" cy="40" r="8.5" fill="url(#orbMint)" />
+        <circle cx="277.6" cy="37.5" r="2.1" fill="rgba(255,255,255,0.65)" />
+      </g>
+
+      <g class="sway-item">
+        <line x1="340" y1="21" x2="340" y2="42" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="337.5" y="41" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="340" cy="55" r="11" fill="url(#orbGold)" />
+        <circle cx="336.8" cy="51.5" r="2.8" fill="rgba(255,255,255,0.65)" />
+      </g>
+
+      <g class="sway-item">
+        <line x1="404" y1="14" x2="404" y2="30" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" />
+        <rect x="401.5" y="29" width="5" height="3.5" rx="1" fill="#CFD8E3" />
+        <circle cx="404" cy="42" r="9.5" fill="url(#orbMint)" />
+        <circle cx="401.2" cy="39" r="2.4" fill="rgba(255,255,255,0.65)" />
+      </g>
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <header class="hero-header">
+      <h1 class="hero-title">SECRET SANTA</h1>
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button id="lang-btn-ru" class="lang-btn active" type="button">RU</button>
+        <button id="lang-btn-en" class="lang-btn" type="button">EN</button>
+      </div>
+    </header>
+
+    <section id="screen-skeleton" class="screen active">
+      <div class="glass-panel">
+        <div class="skeleton-box" style="height: 20px; width: 45%; margin-bottom: 14px;"></div>
+        <div class="skeleton-box" style="height: 46px; width: 100%; margin-bottom: 18px;"></div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+          <div class="skeleton-box" style="height: 92px;"></div>
+          <div class="skeleton-box" style="height: 92px;"></div>
+          <div class="skeleton-box" style="height: 92px;"></div>
+          <div class="skeleton-box" style="height: 92px;"></div>
+          <div class="skeleton-box" style="height: 92px;"></div>
+          <div class="skeleton-box" style="height: 92px;"></div>
+        </div>
+        <div id="skeleton-error-box" class="load-error-box" style="display: none;">
+          <div id="skeleton-error-text" class="load-error-text">Не удалось загрузить состояние</div>
+          <button id="retry-load-btn" class="btn-neon btn-mint" type="button" style="margin-top: 0;">Повторить</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-portal" class="screen">
+      <div class="glass-panel portal-wrap">
+        <h2 id="portal-heading" class="portal-heading">АКТИВИРУЙ ПОРТАЛ</h2>
+        <p id="portal-sub" class="portal-sub">Займи свой слот в тайной жеребьёвке и дождись распределения пар.</p>
+
+        <button id="portal-orb" class="orb-trigger" type="button" aria-label="Войти в игру">
+          <span class="orb-ring"></span>
+          <span class="orb-ring-amber"></span>
+          <span class="orb-core">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 12 20 22 4 22 4 12"></polyline>
+              <rect x="2" y="7" width="20" height="5" rx="1"></rect>
+              <line x1="12" y1="22" x2="12" y2="7"></line>
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+            </svg>
+            <span id="portal-orb-label" class="orb-label">ВОЙТИ</span>
+          </span>
+        </button>
+
+        <div class="lobby-note" id="portal-count-hint">В лобби уже собираются участники</div>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen">
+      <div class="glass-panel">
+        <div class="garland-header">
+          <span id="garland-cap" class="section-cap">ГИРЛЯНДА СБОРА</span>
+          <div class="counter-readout"><span id="lobby-now" style="color: var(--neon-mint); font-size: 19px;">0</span> <span>/ <span id="lobby-target">∞</span></span></div>
+        </div>
+
+        <div id="garland-bar" class="garland-bar">
+          <div class="garland-wire"></div>
+        </div>
+
+        <div class="garland-header" style="margin-bottom: 10px;">
+          <span id="slots-cap" class="section-cap">СЛОТЫ УЧАСТНИКОВ</span>
+          <span id="lobby-status-tag" style="font-size: 12px; color: var(--neon-mint); font-weight: 600;">Ожидание</span>
+        </div>
+
+        <div id="slots-grid" class="slots-grid"></div>
+
+        <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
+
+        <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
+        <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку • 100 ★</button>
+
+        <div id="lobby-admin-box" class="admin-box" style="display: none;">
+          <div class="admin-head">
+            <span id="admin-title">АДМИНКА ТЕСТА</span>
+            <span id="lobby-draw-cost" style="color: var(--neon-mint);">ЗАПУСК: 100★</span>
+          </div>
+          <div class="admin-btns">
+            <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
+            <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить оплату</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-draw" class="screen">
+      <div class="draw-stage">
+        <div id="flip-card" class="flip-card">
+          <div class="card-face card-front">
+            <span id="front-badge" class="target-badge">КАРТА ЗАПЕЧАТАНА</span>
+
+            <div class="mystery-art">
+              <img src="/static/box_closed.jpg" alt="" onerror="this.style.display='none'" />
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#00FFC2" stroke-width="1.6">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+
+            <div>
+              <div id="front-title" style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;">
+                ТВОЙ ПОЛУЧАТЕЛЬ ГОТОВ
+              </div>
+              <div id="front-sub" style="font-size: 13px; color: var(--text-muted);">
+                Удерживай кнопку 1.5 сек или свайпни карту
+              </div>
+            </div>
+
+            <button id="hold-zone" class="hold-zone" type="button" aria-label="Удерживать для открытия получателя">
+              <svg class="hold-svg" viewBox="0 0 104 104">
+                <circle class="hold-track" cx="52" cy="52" r="46"></circle>
+                <circle id="hold-progress" class="hold-progress" cx="52" cy="52" r="46"></circle>
+              </svg>
+              <div class="hold-btn-inner">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 3px;">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"></path>
+                </svg>
+                <span id="hold-btn-label">ЖМИ</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="card-face card-back">
+            <span id="back-badge" class="target-badge">ЦЕЛЬ РАСКРЫТА</span>
+
+            <div class="reveal-box-thumb">
+              <img src="/static/box_open.jpg" alt="" onerror="this.style.display='none'" />
+              <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#FFB800" stroke-width="1.8">
+                <polyline points="20 12 20 22 4 22 4 12"></polyline>
+                <rect x="2" y="7" width="20" height="5" rx="1"></rect>
+                <line x1="12" y1="22" x2="12" y2="7"></line>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+              </svg>
+            </div>
+
+            <div style="width: 100%;">
+              <div id="back-caption" style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);">
+                ТЫ ДАРИШЬ ПОДАРОК
+              </div>
+              <div id="receiver-name" class="target-name">—</div>
+              <div id="receiver-handle-wrap" style="min-height: 30px; margin-top: 4px;">
+                <button id="receiver-handle" class="handle-chip" type="button" style="display: none;"></button>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button id="toggle-blur-btn" class="btn-neon btn-glass" type="button">Скрыть имя</button>
+              <button id="share-invite-btn" class="btn-neon btn-mint" type="button">Пригласить друзей</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-toast" class="status-toast"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0B0F19");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0B0F19");
+    }
+
+    const initData = tg ? tg.initData : "";
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const LANG_STORAGE_KEY = "ss_lang";
+
+    const I18N = {
+      ru: {
+        loadFailed: "Не удалось загрузить состояние",
+        retryBtn: "Повторить",
+        portalHeading: "АКТИВИРУЙ ПОРТАЛ",
+        portalSub: "Займи свой слот в тайной жеребьёвке и дождись распределения пар.",
+        portalAria: "Войти в игру",
+        portalOrb: "ВОЙТИ",
+        portalDefaultHint: "В лобби уже собираются участники",
+        portalFirstHint: "Будь первым, кто откроет портал",
+        portalCountHint: (n) => `В лобби уже участников: ${n}`,
+        garlandCap: "ГИРЛЯНДА СБОРА",
+        slotsCap: "СЛОТЫ УЧАСТНИКОВ",
+        waiting: "Ожидание",
+        slotFree: "Свободно",
+        drawClosedTag: "Жеребьёвка закрыта",
+        drawClosedHint: "Распределение пар уже состоялось без твоего слота.",
+        inGameTag: "Ты в игре",
+        adminLobbyHint: (n, stars) => `Запуск жеребьёвки (${n} игр.): ${stars} ★.`,
+        userLobbyHint: "Ждём остальных участников и старт от организатора.",
+        fallbackJoin: "Занять слот",
+        drawBtnTest: "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ (ТЕСТ)",
+        drawBtnStars: (stars) => `ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ • ${stars} ★`,
+        drawMinPlayers: "НУЖНО МИНИМУМ 2 УЧАСТНИКА",
+        adminTitle: "АДМИНКА ТЕСТА",
+        adminCostTest: "ТЕСТ: 0★",
+        adminCostStars: (stars) => `ЗАПУСК: ${stars}★`,
+        bypassOn: "Тест 0★: ВКЛ",
+        bypassOff: "Тест без ★",
+        resetPay: "Сбросить оплату",
+        frontBadge: "КАРТА ЗАПЕЧАТАНА",
+        frontTitle: "ТВОЙ ПОЛУЧАТЕЛЬ ГОТОВ",
+        frontSub: "Удерживай кнопку 1.5 сек или свайпни карту",
+        holdAria: "Удерживать для открытия получателя",
+        holdBtn: "ЖМИ",
+        backBadge: "ЦЕЛЬ РАСКРЫТА",
+        backCaption: "ТЫ ДАРИШЬ ПОДАРОК",
+        copySuffix: "копировать",
+        hideName: "Скрыть имя",
+        showName: "Показать имя",
+        shareInvite: "Пригласить друзей",
+        shareText: "Залетай в Secret Santa — поучаствуем в тайной жеребьёвке!",
+        inviteCopied: "Ссылка-приглашение скопирована",
+        inviteCopyErr: "Не удалось скопировать ссылку",
+        handleCopied: (h) => `Скопировано: ${h}`,
+        handleCopyErr: "Не удалось скопировать @username",
+        onlineToast: "Соединение восстановлено",
+        offlineToast: "Нет соединения. Ждем сеть...",
+        noInternetErr: "Нет интернета",
+        networkErr: "Ошибка сети при обращении к серверу",
+        badStatusErr: (code) => `Ошибка сервера (${code})`,
+        badJsonErr: "Сервер вернул некорректный ответ",
+        connErr: (code) => `Ошибка соединения (${code})`,
+        payCancelled: (stars) => `Оплата ${stars} ★ отменена`,
+        payFailed: "Ошибка оплаты звёздами",
+        bypassEnabled: "Тест без ★ включён",
+        bypassDisabled: "Тест без ★ выключен",
+        payResetToast: "Оплата сброшена",
+      },
+      en: {
+        loadFailed: "Failed to load state",
+        retryBtn: "Retry",
+        portalHeading: "ACTIVATE PORTAL",
+        portalSub: "Claim your slot in Secret Santa and wait for the gift draw.",
+        portalAria: "Join the game",
+        portalOrb: "JOIN",
+        portalDefaultHint: "Players are gathering in the lobby",
+        portalFirstHint: "Be the first to open the portal",
+        portalCountHint: (n) => `Players in lobby: ${n}`,
+        garlandCap: "GARLAND METER",
+        slotsCap: "PLAYER SLOTS",
+        waiting: "Waiting",
+        slotFree: "Open slot",
+        drawClosedTag: "Draw closed",
+        drawClosedHint: "Pairs were already drawn without your slot.",
+        inGameTag: "You are in",
+        adminLobbyHint: (n, stars) => `Start draw (${n} players): ${stars} ★.`,
+        userLobbyHint: "Waiting for other players and the host to start.",
+        fallbackJoin: "Claim slot",
+        drawBtnTest: "START DRAW (TEST)",
+        drawBtnStars: (stars) => `START DRAW • ${stars} ★`,
+        drawMinPlayers: "AT LEAST 2 PLAYERS REQUIRED",
+        adminTitle: "TEST ADMIN",
+        adminCostTest: "TEST: 0★",
+        adminCostStars: (stars) => `DRAW: ${stars}★`,
+        bypassOn: "Test 0★: ON",
+        bypassOff: "Test no ★",
+        resetPay: "Reset payment",
+        frontBadge: "CARD SEALED",
+        frontTitle: "YOUR MATCH IS READY",
+        frontSub: "Hold button for 1.5s or swipe card",
+        holdAria: "Hold to reveal recipient",
+        holdBtn: "HOLD",
+        backBadge: "TARGET REVEALED",
+        backCaption: "YOU ARE GIFTING TO",
+        copySuffix: "copy",
+        hideName: "Hide name",
+        showName: "Show name",
+        shareInvite: "Invite friends",
+        shareText: "Join Secret Santa — let's draw gift pairs!",
+        inviteCopied: "Invite link copied",
+        inviteCopyErr: "Couldn't copy invite link",
+        handleCopied: (h) => `Copied: ${h}`,
+        handleCopyErr: "Couldn't copy @username",
+        onlineToast: "Connection restored",
+        offlineToast: "No connection. Waiting for network...",
+        noInternetErr: "No internet connection",
+        networkErr: "Network error reaching server",
+        badStatusErr: (code) => `Server error (${code})`,
+        badJsonErr: "Invalid response from server",
+        connErr: (code) => `Connection error (${code})`,
+        payCancelled: (stars) => `${stars} ★ payment cancelled`,
+        payFailed: "Stars payment failed",
+        bypassEnabled: "Test without ★ enabled",
+        bypassDisabled: "Test without ★ disabled",
+        payResetToast: "Payment reset",
+      },
+    };
+
+    function detectInitialLang() {
+      try {
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        if (saved === "ru" || saved === "en") return saved;
+      } catch (_) {}
+      const tgLang = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code;
+      const navLang = (tgLang || navigator.language || "ru").toLowerCase();
+      return navLang.startsWith("en") ? "en" : "ru";
+    }
+
+    let currentLang = detectInitialLang();
+    function t(key, ...args) {
+      const dict = I18N[currentLang] || I18N.ru;
+      const val = dict[key] !== undefined ? dict[key] : I18N.ru[key];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
+    let appState = null;
+    let isFlipped = false;
+    let isBlurred = false;
+    let testBypassActive = false;
+    let isDrawing = false;
+    let hasLoadedOnce = false;
+    let isPollingLoopActive = false;
+    let pollTimeout = null;
+    let isOnline = navigator.onLine;
+
+    const screens = {
+      skeleton: document.getElementById("screen-skeleton"),
+      portal: document.getElementById("screen-portal"),
+      lobby: document.getElementById("screen-lobby"),
+      draw: document.getElementById("screen-draw"),
+    };
+
+    const elLangBtnRu = document.getElementById("lang-btn-ru");
+    const elLangBtnEn = document.getElementById("lang-btn-en");
+
+    const elSkeletonErrorBox = document.getElementById("skeleton-error-box");
+    const elSkeletonErrorText = document.getElementById("skeleton-error-text");
+    const elRetryLoadBtn = document.getElementById("retry-load-btn");
+
+    const elToast = document.getElementById("status-toast");
+    const elPortalHeading = document.getElementById("portal-heading");
+    const elPortalSub = document.getElementById("portal-sub");
+    const elPortalOrb = document.getElementById("portal-orb");
+    const elPortalOrbLabel = document.getElementById("portal-orb-label");
+    const elPortalHint = document.getElementById("portal-count-hint");
+
+    const elGarlandCap = document.getElementById("garland-cap");
+    const elSlotsCap = document.getElementById("slots-cap");
+    const elLobbyNow = document.getElementById("lobby-now");
+    const elLobbyTarget = document.getElementById("lobby-target");
+    const elGarlandBar = document.getElementById("garland-bar");
+    const elLobbyStatusTag = document.getElementById("lobby-status-tag");
+    const elSlotsGrid = document.getElementById("slots-grid");
+    const elLobbyHint = document.getElementById("lobby-hint");
+    const elFallbackJoin = document.getElementById("fallback-join-btn");
+    const elFallbackDraw = document.getElementById("fallback-draw-btn");
+
+    const elLobbyAdminBox = document.getElementById("lobby-admin-box");
+    const elAdminTitle = document.getElementById("admin-title");
+    const elLobbyDrawCost = document.getElementById("lobby-draw-cost");
+    const elBtnToggleBypass = document.getElementById("btn-toggle-bypass");
+    const elBtnResetPay = document.getElementById("btn-reset-pay");
+
+    const elFlipCard = document.getElementById("flip-card");
+    const elFrontBadge = document.getElementById("front-badge");
+    const elFrontTitle = document.getElementById("front-title");
+    const elFrontSub = document.getElementById("front-sub");
+    const elHoldZone = document.getElementById("hold-zone");
+    const elHoldProgress = document.getElementById("hold-progress");
+    const elHoldBtnLabel = document.getElementById("hold-btn-label");
+    const elBackBadge = document.getElementById("back-badge");
+    const elBackCaption = document.getElementById("back-caption");
+    const elReceiverName = document.getElementById("receiver-name");
+    const elReceiverHandle = document.getElementById("receiver-handle");
+    const elToggleBlur = document.getElementById("toggle-blur-btn");
+    const elShareInvite = document.getElementById("share-invite-btn");
+    const elFlash = document.getElementById("flash-overlay");
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = currentLang;
+      elLangBtnRu.classList.toggle("active", currentLang === "ru");
+      elLangBtnEn.classList.toggle("active", currentLang === "en");
+
+      elRetryLoadBtn.textContent = t("retryBtn");
+      elPortalHeading.textContent = t("portalHeading");
+      elPortalSub.textContent = t("portalSub");
+      elPortalOrb.setAttribute("aria-label", t("portalAria"));
+      elPortalOrbLabel.textContent = t("portalOrb");
+      elPortalHint.textContent = t("portalDefaultHint");
+
+      elGarlandCap.textContent = t("garlandCap");
+      elSlotsCap.textContent = t("slotsCap");
+      elLobbyStatusTag.textContent = t("waiting");
+      elLobbyHint.textContent = t("userLobbyHint");
+      elFallbackJoin.textContent = t("fallbackJoin");
+
+      elAdminTitle.textContent = t("adminTitle");
+      elBtnResetPay.textContent = t("resetPay");
+
+      elFrontBadge.textContent = t("frontBadge");
+      elFrontTitle.textContent = t("frontTitle");
+      elFrontSub.textContent = t("frontSub");
+      elHoldZone.setAttribute("aria-label", t("holdAria"));
+      elHoldBtnLabel.textContent = t("holdBtn");
+
+      elBackBadge.textContent = t("backBadge");
+      elBackCaption.textContent = t("backCaption");
+      elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
+      elShareInvite.textContent = t("shareInvite");
+    }
+
+    function setLanguage(lang) {
+      if (lang !== "ru" && lang !== "en") return;
+      currentLang = lang;
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, lang);
+      } catch (_) {}
+      haptic("select");
+      showToast("");
+      applyStaticTranslations();
+      if (appState) {
+        renderState(appState);
+      }
+    }
+
+    elLangBtnRu.addEventListener("click", () => setLanguage("ru"));
+    elLangBtnEn.addEventListener("click", () => setLanguage("en"));
+
+    function calcDrawStars(playersCount) {
+      const n = Math.max(0, Number(playersCount) || 0);
+      if (n <= 10) return 100;
+      return 100 + (n - 10) * 5;
+    }
+
+    function haptic(type, val) {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === "impact") tg.HapticFeedback.impactOccurred(val || "medium");
+        if (type === "notify") tg.HapticFeedback.notificationOccurred(val || "success");
+        if (type === "select") tg.HapticFeedback.selectionChanged();
+      } catch (_) {}
+    }
+
+    function showToast(msg, isError = false) {
+      elToast.style.color = isError ? "var(--danger)" : "var(--neon-mint)";
+      elToast.textContent = msg || "";
+    }
+
+    function setActiveScreen(name) {
+      Object.entries(screens).forEach(([key, node]) => {
+        node.classList.toggle("active", key === name);
+      });
+    }
+
+    const snowCanvas = document.getElementById("snow-canvas");
+    const snowCtx = snowCanvas.getContext("2d");
+    let snowflakes = [];
+    let snowRaf = null;
+
+    function initSnowflakes() {
+      const count = window.innerWidth < 480 ? 22 : 34;
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: 4 + Math.random() * 6,
+        vy: 0.45 + Math.random() * 0.85,
+        vx: (Math.random() - 0.5) * 0.4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.015,
+        alpha: 0.16 + Math.random() * 0.34,
+      }));
+    }
+
+    function drawSnowflake(s) {
+      snowCtx.save();
+      snowCtx.translate(s.x, s.y);
+      snowCtx.rotate(s.rot);
+      snowCtx.strokeStyle = `rgba(220, 245, 255, ${s.alpha})`;
+      snowCtx.lineWidth = Math.max(1, s.r * 0.16);
+      snowCtx.lineCap = "round";
+
+      for (let i = 0; i < 6; i++) {
+        snowCtx.beginPath();
+        snowCtx.moveTo(0, 0);
+        snowCtx.lineTo(0, -s.r);
+        snowCtx.moveTo(0, -s.r * 0.55);
+        snowCtx.lineTo(-s.r * 0.28, -s.r * 0.78);
+        snowCtx.moveTo(0, -s.r * 0.55);
+        snowCtx.lineTo(s.r * 0.28, -s.r * 0.78);
+        snowCtx.stroke();
+        snowCtx.rotate(Math.PI / 3);
+      }
+      snowCtx.restore();
+    }
+
+    function renderStaticSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      for (const s of snowflakes) {
+        drawSnowflake(s);
+      }
+    }
+
+    function tickSnow() {
+      snowRaf = null;
+      if (document.hidden || prefersReducedMotion) {
+        renderStaticSnow();
+        return;
+      }
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      for (const s of snowflakes) {
+        s.y += s.vy;
+        s.x += s.vx + Math.sin(s.y * 0.012) * 0.25;
+        s.rot += s.vrot;
+        if (s.y - s.r > snowCanvas.height) {
+          s.y = -s.r * 2;
+          s.x = Math.random() * snowCanvas.width;
+        }
+        drawSnowflake(s);
+      }
+      snowRaf = requestAnimationFrame(tickSnow);
+    }
+
+    function startSnow() {
+      if (prefersReducedMotion) {
+        renderStaticSnow();
+        return;
+      }
+      if (!snowRaf && !document.hidden) {
+        snowRaf = requestAnimationFrame(tickSnow);
+      }
+    }
+
+    function stopSnow() {
+      if (snowRaf) {
+        cancelAnimationFrame(snowRaf);
+        snowRaf = null;
+      }
+    }
+
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animId = null;
+
+    function resizeCanvases() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", () => {
+      resizeCanvases();
+      initSnowflakes();
+      if (prefersReducedMotion || document.hidden) {
+        renderStaticSnow();
+      }
+    });
+    resizeCanvases();
+    initSnowflakes();
+    startSnow();
+
+    function burstConfetti(x = canvas.width / 2, y = canvas.height / 2, count = 65) {
+      if (prefersReducedMotion || document.hidden) return;
+      const palette = ["#00FFC2", "#FFB800", "#FFFFFF", "#7B61FF"];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 8;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          size: 4 + Math.random() * 5,
+          color: palette[i % palette.length],
+          alpha: 1,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.25,
+        });
+      }
+      if (!animId) tickConfetti();
+    }
+
+    function tickConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((p) => p.alpha > 0.02);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.vx *= 0.98;
+        p.alpha -= 0.016;
+        p.rot += p.vrot;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      if (particles.length > 0 && !document.hidden) {
+        animId = requestAnimationFrame(tickConfetti);
+      } else {
+        animId = null;
+      }
+    }
+
+    function triggerFlash() {
+      if (prefersReducedMotion) return;
+      elFlash.classList.add("active");
+      requestAnimationFrame(() => {
+        setTimeout(() => elFlash.classList.remove("active"), 40);
+      });
+    }
+
+    window.addEventListener("online", () => {
+      isOnline = true;
+      showToast(t("onlineToast"));
+      loadState({ silent: true });
+      if (!isFlipped) startPolling();
+    });
+
+    window.addEventListener("offline", () => {
+      isOnline = false;
+      showToast(t("offlineToast"), true);
+      stopPolling();
+    });
+
+    async function api(path, method = "GET", body = null) {
+      if (!isOnline || !navigator.onLine) {
+        isOnline = false;
+        throw new Error(t("noInternetErr"));
+      }
+      const headers = { "X-Telegram-Init-Data": initData };
+      const opts = { method, headers };
+      if (body) {
+        headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+
+      let res;
+      try {
+        res = await fetch(path, opts);
+      } catch (_) {
+        throw new Error(t("networkErr"));
+      }
+
+      const rawText = await res.text();
+      let data = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          if (!res.ok) {
+            throw new Error(t("badStatusErr", res.status));
+          }
+          throw new Error(t("badJsonErr"));
+        }
+      }
+
+      if (!res.ok) {
+        throw new Error(data.detail || t("connErr", res.status));
+      }
+      return data;
+    }
+
+    function getInitials(name) {
+      const clean = (name || "?").trim();
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
+    }
+
+    function renderAdminUI(data) {
+      const me = (data && data.me) || {};
+      const show = Boolean(me.is_admin);
+      elLobbyAdminBox.style.display = show ? "block" : "none";
+      if (!show) return;
+
+      if (typeof me.test_bypass_active === "boolean") {
+        testBypassActive = me.test_bypass_active;
+      }
+
+      const stars = calcDrawStars(data.participants_count || 2);
+      elLobbyDrawCost.textContent = testBypassActive ? t("adminCostTest") : t("adminCostStars", stars);
+      elBtnToggleBypass.textContent = testBypassActive ? t("bypassOn") : t("bypassOff");
+      elBtnToggleBypass.classList.toggle("on", testBypassActive);
+    }
+
+    function updateMainButton(data) {
+      const canDraw = data && !data.draw_done && data.me.is_admin && data.me.is_joined;
+      const enoughUsers = data && data.participants_count >= 2;
+      const stars = calcDrawStars(data ? data.participants_count : 2);
+      const label = enoughUsers
+        ? (testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
+        : t("drawMinPlayers");
+
+      if (tg && tg.MainButton) {
+        if (canDraw) {
+          tg.MainButton.setText(label);
+          tg.MainButton.setParams({
+            color: enoughUsers ? "#FFB800" : "#263047",
+            text_color: enoughUsers ? "#120B00" : "#8E9BB8",
+            is_active: enoughUsers,
+            is_visible: true,
+          });
+          elFallbackDraw.style.display = "none";
+        } else {
+          tg.MainButton.hide();
+          elFallbackDraw.style.display = "none";
+        }
+      } else {
+        elFallbackDraw.style.display = canDraw ? "block" : "none";
+        elFallbackDraw.textContent = label;
+        elFallbackDraw.disabled = !enoughUsers;
+      }
+    }
+
+    if (tg && tg.MainButton) {
+      tg.MainButton.onClick(() => {
+        if (appState && appState.me.is_admin && !appState.draw_done && appState.participants_count >= 2 && !isDrawing) {
+          handleDraw();
+        }
+      });
+    }
+
+    function renderGarland(nowCount) {
+      const totalBulbs = Math.max(nowCount + 2, 6);
+      elGarlandBar.querySelectorAll(".bulb").forEach((b) => b.remove());
+      for (let i = 0; i < totalBulbs; i++) {
+        const bulb = document.createElement("span");
+        bulb.className = "bulb";
+        if (i < nowCount) {
+          bulb.classList.add(i % 2 === 0 ? "lit-mint" : "lit-amber");
+        }
+        elGarlandBar.appendChild(bulb);
+      }
+    }
+
+    function normalizeParticipants(data) {
+      if (Array.isArray(data && data.participants)) {
+        return data.participants.map((item) => ({
+          user_id: item.user_id,
+          full_name: String(item.full_name ?? ""),
+          is_me: Boolean(item.is_me),
+        }));
+      }
+      const names = (data && data.participants_names) || [];
+      return names.map((name) => ({
+        user_id: null,
+        full_name: String(name ?? ""),
+        is_me: false,
+      }));
+    }
+
+    function renderSlots(items) {
+      elSlotsGrid.innerHTML = "";
+      const totalSlots = Math.max(items.length + 1, 6);
+
+      for (let i = 0; i < totalSlots; i++) {
+        const card = document.createElement("div");
+        const ring = document.createElement("div");
+        ring.className = "avatar-ring";
+        const label = document.createElement("div");
+        label.className = "slot-name";
+
+        if (i < items.length) {
+          const entry = items[i];
+          const name = entry.full_name;
+          card.className = "slot-card filled" + (entry.is_me ? " is-me" : "");
+          ring.textContent = getInitials(name);
+          label.textContent = name;
+        } else {
+          card.className = "slot-card empty";
+          ring.textContent = "+";
+          label.textContent = t("slotFree");
+        }
+
+        card.appendChild(ring);
+        card.appendChild(label);
+        elSlotsGrid.appendChild(card);
+      }
+    }
+
+    function renderState(data) {
+      appState = data;
+      hasLoadedOnce = true;
+      elSkeletonErrorBox.style.display = "none";
+      const slotItems = normalizeParticipants(data);
+
+      if (data.draw_done && data.receiver) {
+        setActiveScreen("draw");
+        updateMainButton(data);
+
+        if (tg && tg.enableClosingConfirmation) {
+          tg.enableClosingConfirmation();
+        }
+
+        elReceiverName.textContent = data.receiver.full_name;
+        if (data.receiver.username) {
+          elReceiverHandle.style.display = "inline-flex";
+          elReceiverHandle.textContent = `@${data.receiver.username} • ${t("copySuffix")}`;
+          elReceiverHandle.dataset.handle = `@${data.receiver.username}`;
+        } else {
+          elReceiverHandle.style.display = "none";
+        }
+
+        if (isFlipped) {
+          elFlipCard.classList.add("flipped");
+          stopPolling();
+        }
+        return;
+      }
+
+      if (data.draw_done && !data.me.is_joined) {
+        setActiveScreen("lobby");
+        elLobbyNow.textContent = data.participants_count;
+        elLobbyTarget.textContent = "∞";
+        renderGarland(data.participants_count);
+        renderSlots(slotItems);
+        elLobbyStatusTag.textContent = t("drawClosedTag");
+        elLobbyHint.textContent = t("drawClosedHint");
+        elFallbackJoin.style.display = "none";
+        updateMainButton(data);
+        renderAdminUI(data);
+        stopPolling();
+        return;
+      }
+
+      if (!data.me.is_joined) {
+        setActiveScreen("portal");
+        elPortalHint.textContent =
+          data.participants_count > 0
+            ? t("portalCountHint", data.participants_count)
+            : t("portalFirstHint");
+        updateMainButton(data);
+        renderAdminUI(data);
+        return;
+      }
+
+      setActiveScreen("lobby");
+      elLobbyNow.textContent = data.participants_count;
+      elLobbyTarget.textContent = "∞";
+      renderGarland(data.participants_count);
+      renderSlots(slotItems);
+
+      const stars = calcDrawStars(data.participants_count || 2);
+      elLobbyStatusTag.textContent = t("inGameTag");
+      elLobbyHint.textContent = data.me.is_admin
+        ? t("adminLobbyHint", data.participants_count, stars)
+        : t("userLobbyHint");
+      elFallbackJoin.style.display = "none";
+      updateMainButton(data);
+      renderAdminUI(data);
+    }
+
+    function stopPolling() {
+      isPollingLoopActive = false;
+      if (pollTimeout) {
+        clearTimeout(pollTimeout);
+        pollTimeout = null;
+      }
+    }
+
+    function scheduleNextPoll() {
+      if (!isPollingLoopActive || isFlipped || !initData || !isOnline || document.hidden) {
+        return;
+      }
+      if (pollTimeout) clearTimeout(pollTimeout);
+      pollTimeout = setTimeout(async () => {
+        pollTimeout = null;
+        if (!isPollingLoopActive || isFlipped || !initData || !isOnline || document.hidden) {
+          return;
+        }
+        await loadState({ silent: true });
+        scheduleNextPoll();
+      }, 2500);
+    }
+
+    function startPolling() {
+      if (!initData || !isOnline || isFlipped) return;
+      isPollingLoopActive = true;
+      if (!pollTimeout) {
+        scheduleNextPoll();
+      }
+    }
+
+    async function loadState({ silent = false } = {}) {
+      try {
+        if (!initData) {
+          setActiveScreen("portal");
+          return;
+        }
+        const data = await api("/api/state");
+        if (!silent) showToast("");
+        renderState(data);
+        if (!data.draw_done || !isFlipped) {
+          startPolling();
+        }
+      } catch (err) {
+        if (!hasLoadedOnce) {
+          setActiveScreen("skeleton");
+          elSkeletonErrorText.textContent = err.message || t("loadFailed");
+          elSkeletonErrorBox.style.display = "block";
+        } else if (!silent) {
+          showToast(err.message, true);
+        }
+      }
+    }
+
+    elRetryLoadBtn.addEventListener("click", () => {
+      elSkeletonErrorBox.style.display = "none";
+      showToast("");
+      loadState({ silent: false });
+    });
+
+    async function handleJoin() {
+      if (!initData) return;
+      elPortalOrb.disabled = true;
+      elFallbackJoin.disabled = true;
+      showToast("");
+      haptic("impact", "medium");
+
+      try {
+        await api("/api/join", "POST", { init_data: initData });
+        haptic("notify", "success");
+        const rect = elPortalOrb.getBoundingClientRect();
+        const cx = rect.width ? rect.left + rect.width / 2 : canvas.width / 2;
+        const cy = rect.height ? rect.top + rect.height / 2 : canvas.height / 2;
+        burstConfetti(cx, cy, 75);
+        await loadState();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        elPortalOrb.disabled = false;
+        elFallbackJoin.disabled = false;
+      }
+    }
+
+    function resetDrawUiLock() {
+      isDrawing = false;
+      if (tg && tg.MainButton) {
+        try { tg.MainButton.hideProgress(); } catch (_) {}
+      }
+      elFallbackDraw.disabled = false;
+    }
+
+    async function runDrawRequest() {
+      await api("/api/draw", "POST", { init_data: initData });
+      haptic("notify", "success");
+      triggerFlash();
+      await loadState();
+    }
+
+    async function handleDraw() {
+      if (!initData || isDrawing) return;
+      isDrawing = true;
+      if (tg && tg.MainButton) tg.MainButton.showProgress();
+      elFallbackDraw.disabled = true;
+      showToast("");
+
+      try {
+        if (testBypassActive || !tg || typeof tg.openInvoice !== "function") {
+          await runDrawRequest();
+          resetDrawUiLock();
+          return;
+        }
+
+        const inv = await api("/api/draw/invoice", "POST", {
+          init_data: initData,
+        });
+
+        const starsNeeded = Number(inv.stars) || calcDrawStars((appState && appState.participants_count) || 2);
+
+        if (inv.already_paid || !inv.invoice_link) {
+          await runDrawRequest();
+          resetDrawUiLock();
+          return;
+        }
+
+        tg.openInvoice(inv.invoice_link, async (status) => {
+          try {
+            if (status === "paid") {
+              await runDrawRequest();
+            } else if (status === "cancelled") {
+              showToast(t("payCancelled", starsNeeded), true);
+            } else if (status === "failed") {
+              showToast(t("payFailed"), true);
+            }
+          } catch (err) {
+            showToast(err.message, true);
+          } finally {
+            resetDrawUiLock();
+          }
+        });
+      } catch (err) {
+        showToast(err.message, true);
+        resetDrawUiLock();
+      }
+    }
+
+    elBtnToggleBypass.addEventListener("click", async () => {
+      if (!initData) return;
+      try {
+        const nextBypass = !testBypassActive;
+        await api("/api/admin/toggle-test-pay", "POST", {
+          init_data: initData,
+          enabled: nextBypass,
+        });
+        testBypassActive = nextBypass;
+        haptic("select");
+        showToast(testBypassActive ? t("bypassEnabled") : t("bypassDisabled"));
+        renderAdminUI(appState);
+        updateMainButton(appState);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    elBtnResetPay.addEventListener("click", async () => {
+      if (!initData) return;
+      try {
+        await api("/api/admin/reset-test-user", "POST", { init_data: initData });
+        testBypassActive = false;
+        haptic("select");
+        showToast(t("payResetToast"));
+        renderAdminUI(appState);
+        updateMainButton(appState);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    elPortalOrb.addEventListener("click", handleJoin);
+    elFallbackJoin.addEventListener("click", handleJoin);
+    elFallbackDraw.addEventListener("click", handleDraw);
+
+    function revealCard() {
+      if (isFlipped) return;
+      isFlipped = true;
+      stopPolling();
+      if (tg && tg.enableClosingConfirmation) {
+        tg.enableClosingConfirmation();
+      }
+      triggerFlash();
+      haptic("impact", "heavy");
+      burstConfetti(canvas.width / 2, canvas.height * 0.45, 90);
+      elFlipCard.classList.add("flipped");
+      elReceiverName.classList.remove("focus-in");
+      void elReceiverName.offsetWidth;
+      elReceiverName.classList.add("focus-in");
+    }
+
+    let holdRaf = null;
+    let holdStart = 0;
+    const HOLD_DURATION = 1500;
+    const CIRCUMFERENCE = 289;
+    let lastTickStep = 0;
+
+    function cancelHold() {
+      if (holdRaf) {
+        cancelAnimationFrame(holdRaf);
+        holdRaf = null;
+      }
+      elHoldZone.classList.remove("pressing");
+      if (!isFlipped) {
+        elHoldProgress.style.strokeDashoffset = CIRCUMFERENCE;
+      }
+    }
+
+    function stepHold(ts) {
+      if (!holdStart) holdStart = ts;
+      const elapsed = ts - holdStart;
+      const ratio = Math.min(1, elapsed / HOLD_DURATION);
+      elHoldProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
+
+      const step = Math.floor(ratio * 6);
+      if (step > lastTickStep) {
+        lastTickStep = step;
+        haptic("select");
+      }
+
+      if (ratio >= 1) {
+        cancelHold();
+        revealCard();
+      } else {
+        holdRaf = requestAnimationFrame(stepHold);
+      }
+    }
+
+    function startHold(e) {
+      if (isFlipped) return;
+      if (e && e.cancelable) e.preventDefault();
+      if (holdRaf) return;
+      holdStart = 0;
+      lastTickStep = 0;
+      elHoldZone.classList.add("pressing");
+      haptic("impact", "light");
+      holdRaf = requestAnimationFrame(stepHold);
+    }
+
+    elHoldZone.addEventListener("pointerdown", startHold);
+    elHoldZone.addEventListener("pointerup", cancelHold);
+    elHoldZone.addEventListener("pointerleave", cancelHold);
+    elHoldZone.addEventListener("pointercancel", cancelHold);
+    elHoldZone.addEventListener("keydown", (e) => {
+      if (isFlipped) return;
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        if (!e.repeat) startHold(e);
+      }
+    });
+    elHoldZone.addEventListener("keyup", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        cancelHold();
+      }
+    });
+
+    let touchStartX = 0;
+    elFlipCard.addEventListener("touchstart", (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    elFlipCard.addEventListener("touchend", (e) => {
+      if (isFlipped) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 65) {
+        revealCard();
+      }
+    }, { passive: true });
+
+    elToggleBlur.addEventListener("click", () => {
+      isBlurred = !isBlurred;
+      elReceiverName.classList.toggle("blurred", isBlurred);
+      elReceiverHandle.classList.toggle("blurred", isBlurred);
+      elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
+      haptic("select");
+    });
+
+    elShareInvite.addEventListener("click", async () => {
+      haptic("impact", "light");
+      const inviteUrl = window.location.origin + "/";
+      const inviteText = t("shareText");
+      if (tg && typeof tg.openTelegramLink === "function") {
+        const shareLink =
+          "https://t.me/share/url?url=" +
+          encodeURIComponent(inviteUrl) +
+          "&text=" +
+          encodeURIComponent(inviteText);
+        tg.openTelegramLink(shareLink);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(`${inviteText} ${inviteUrl}`);
+        showToast(t("inviteCopied"));
+        setTimeout(() => showToast(""), 2000);
+      } catch (_) {
+        showToast(t("inviteCopyErr"), true);
+      }
+    });
+
+    elReceiverHandle.addEventListener("click", async () => {
+      const handle = elReceiverHandle.dataset.handle;
+      if (!handle || isBlurred) return;
+      try {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+          throw new Error("Clipboard unavailable");
+        }
+        await navigator.clipboard.writeText(handle);
+        haptic("notify", "success");
+        showToast(t("handleCopied", handle));
+        setTimeout(() => showToast(""), 2000);
+      } catch (_) {
+        showToast(t("handleCopyErr"), true);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopSnow();
+        if (pollTimeout) {
+          clearTimeout(pollTimeout);
+          pollTimeout = null;
+        }
+      } else {
+        startSnow();
+        if (initData && isOnline && !isFlipped) {
+          loadState({ silent: true });
+          scheduleNextPoll();
+        }
+      }
+    });
+
+    applyStaticTranslations();
+    loadState();
+  </script>
+</body>
+</html>

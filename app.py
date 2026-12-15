@@ -1,0 +1,284 @@
+import asyncio
+import json
+import random
+import sqlite3
+from contextlib import asynccontextmanager
+from pathlib import Path
+from urllib.parse import parse_qsl
+
+from aiogram import Bot, Dispatcher
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from payments_stars import (
+    BOT_TOKEN,
+    calc_draw_stars,
+    consume_draw_payment_in_tx,
+    get_db,
+    has_test_bypass,
+    has_unused_draw_payment,
+    is_admin_user,
+    mount_stars_payments,
+    verify_and_get_user_id,
+)
+
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+INDEX_FILE = STATIC_DIR / "index.html"
+
+
+def init_game_db() -> None:
+    with get_db() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS participants (
+                user_id INTEGER PRIMARY KEY,
+                full_name TEXT NOT NULL,
+                username TEXT,
+                joined_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pairs (
+                giver_id INTEGER PRIMARY KEY,
+                receiver_id INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS game_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute("INSERT OR IGNORE INTO game_meta (key, value) VALUES ('draw_done', '0')")
+        conn.execute("INSERT OR IGNORE INTO game_meta (key, value) VALUES ('round_id', 'round_1')")
+        conn.commit()
+
+
+def is_draw_done(conn: sqlite3.Connection) -> bool:
+    row = conn.execute("SELECT value FROM game_meta WHERE key = 'draw_done'").fetchone()
+    return bool(row and row["value"] == "1")
+
+
+def get_round_id(conn: sqlite3.Connection) -> str:
+    row = conn.execute("SELECT value FROM game_meta WHERE key = 'round_id'").fetchone()
+    return row["value"] if row and row["value"] else "round_1"
+
+
+class ActionPayload(BaseModel):
+    init_data: str | None = None
+
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
+polling_task: asyncio.Task | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global polling_task
+    init_game_db()
+    polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
+    try:
+        yield
+    finally:
+        if polling_task:
+            polling_task.cancel()
+            try:
+                await polling_task
+            except asyncio.CancelledError:
+                pass
+        await bot.session.close()
+
+
+app = FastAPI(lifespan=lifespan)
+mount_stars_payments(app, dp)
+
+if STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/")
+async def index():
+    if not INDEX_FILE.is_file():
+        raise HTTPException(status_code=500, detail="static/index.html не найден")
+    return FileResponse(str(INDEX_FILE))
+
+
+@app.get("/api/state")
+async def api_state(x_telegram_init_data: str | None = Header(default=None)):
+    user_id = verify_and_get_user_id(x_telegram_init_data or "")
+    with get_db() as conn:
+        users = conn.execute(
+            "SELECT user_id, full_name, username FROM participants ORDER BY joined_at ASC, rowid ASC"
+        ).fetchall()
+        draw_done = is_draw_done(conn)
+        round_id = get_round_id(conn)
+        me_row = next((u for u in users if int(u["user_id"]) == user_id), None)
+
+        receiver_obj = None
+        if draw_done and me_row:
+            pair = conn.execute(
+                "SELECT receiver_id FROM pairs WHERE giver_id = ?",
+                (user_id,),
+            ).fetchone()
+            if pair:
+                rec = conn.execute(
+                    "SELECT user_id, full_name, username FROM participants WHERE user_id = ?",
+                    (pair["receiver_id"],),
+                ).fetchone()
+                if rec:
+                    receiver_obj = {
+                        "id": rec["user_id"],
+                        "full_name": rec["full_name"],
+                        "username": rec["username"],
+                    }
+
+        players_count = len(users)
+        stars_needed = calc_draw_stars(players_count)
+        admin_flag = is_admin_user(user_id)
+        has_unused_pay = has_unused_draw_payment(conn, user_id, round_id, stars_needed) if admin_flag else False
+        test_bypass = has_test_bypass(user_id) if admin_flag else False
+
+        participants_list = [
+            {
+                "user_id": int(u["user_id"]),
+                "full_name": u["full_name"],
+                "is_me": int(u["user_id"]) == user_id,
+            }
+            for u in users
+        ]
+
+    return {
+        "round_id": round_id,
+        "draw_done": draw_done,
+        "participants_count": players_count,
+        "target_count": None,
+        "participants": participants_list,
+        "participants_names": [u["full_name"] for u in users],
+        "draw_stars": stars_needed,
+        "receiver": receiver_obj,
+        "me": {
+            "id": user_id,
+            "full_name": me_row["full_name"] if me_row else f"Игрок {user_id}",
+            "username": me_row["username"] if me_row else None,
+            "is_joined": me_row is not None,
+            "is_admin": admin_flag,
+            "has_unused_draw_payment": has_unused_pay,
+            "test_bypass_active": test_bypass,
+        },
+    }
+
+
+@app.post("/api/join")
+async def api_join(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+
+    parsed = dict(parse_qsl(raw, keep_blank_values=True))
+    tg_user = json.loads(parsed.get("user") or "{}")
+    first_name = str(tg_user.get("first_name") or "").strip()
+    last_name = str(tg_user.get("last_name") or "").strip()
+    raw_username = tg_user.get("username")
+    username = str(raw_username).strip() if isinstance(raw_username, str) and raw_username.strip() else None
+
+    full_name = f"{first_name} {last_name}".strip() or username or f"User {user_id}"
+    full_name = full_name[:64]
+
+    conn = get_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if is_draw_done(conn):
+            conn.rollback()
+            raise HTTPException(status_code=400, detail="Жеребьёвка уже проведена")
+
+        conn.execute(
+            """
+            INSERT INTO participants (user_id, full_name, username)
+            VALUES (?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                full_name = excluded.full_name,
+                username = excluded.username
+            """,
+            (user_id, full_name, username),
+        )
+        conn.commit()
+    except HTTPException:
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    return {"ok": True}
+
+
+@app.post("/api/draw")
+async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+
+    if not is_admin_user(user_id):
+        raise HTTPException(status_code=403, detail="Запускать жеребьёвку может только организатор")
+
+    conn = get_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        if is_draw_done(conn):
+            conn.rollback()
+            raise HTTPException(status_code=409, detail="Жеребьёвка уже выполнена")
+
+        users = conn.execute(
+            "SELECT user_id FROM participants ORDER BY joined_at ASC, rowid ASC"
+        ).fetchall()
+        ids = [int(u["user_id"]) for u in users]
+        if len(ids) < 2:
+            conn.rollback()
+            raise HTTPException(status_code=400, detail="Нужно минимум 2 участника")
+
+        round_id = get_round_id(conn)
+        required_stars = calc_draw_stars(len(ids))
+
+        if not consume_draw_payment_in_tx(conn, user_id, round_id, required_stars):
+            conn.rollback()
+            raise HTTPException(
+                status_code=402,
+                detail=f"Не оплачен запуск жеребьёвки ({required_stars} ★)",
+            )
+
+        shuffled = ids[:]
+        random.shuffle(shuffled)
+        pairs = [(shuffled[i], shuffled[(i + 1) % len(shuffled)]) for i in range(len(shuffled))]
+
+        conn.execute("DELETE FROM pairs")
+        conn.executemany("INSERT INTO pairs (giver_id, receiver_id) VALUES (?, ?)", pairs)
+        updated = conn.execute(
+            """
+            UPDATE game_meta
+            SET value = '1'
+            WHERE key = 'draw_done' AND value = '0'
+            """
+        )
+        if updated.rowcount != 1:
+            conn.rollback()
+            raise HTTPException(status_code=409, detail="Жеребьёвка уже выполнена")
+
+        conn.commit()
+    except HTTPException:
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    return {"ok": True, "stars_charged": required_stars}
