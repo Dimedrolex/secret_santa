@@ -1,4 +1,4 @@
-﻿from dotenv import load_dotenv
+from dotenv import load_dotenv
 load_dotenv()
 import hashlib
 import hmac
@@ -11,7 +11,7 @@ from urllib.parse import parse_qsl
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.types import LabeledPrice, Message, PreCheckoutQuery
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import APIRouter, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
@@ -294,6 +294,7 @@ class ResetTestRequest(BaseModel):
 
 
 router = Router(name="stars_payments")
+api_router = APIRouter()
 
 
 @router.pre_checkout_query()
@@ -348,7 +349,7 @@ async def on_successful_payment(message: Message) -> None:
         conn.commit()
 
 
-@router.post("/api/draw/invoice")
+@api_router.post("/api/draw/invoice")
 async def create_draw_invoice(
     body: DrawInvoiceRequest, x_telegram_init_data: str | None = Header(default=None)
 ):
@@ -410,7 +411,7 @@ async def create_draw_invoice(
     }
 
 
-@router.post("/api/admin/toggle-test-pay")
+@api_router.post("/api/admin/toggle-test-pay")
 async def admin_toggle_test_pay(
     body: ToggleTestPayRequest, x_telegram_init_data: str | None = Header(default=None)
 ):
@@ -423,7 +424,7 @@ async def admin_toggle_test_pay(
     return {"ok": True, "test_bypass_active": bool(body.enabled)}
 
 
-@router.post("/api/admin/reset-test-user")
+@api_router.post("/api/admin/reset-test-user")
 async def admin_reset_test_user(
     body: ResetTestRequest, x_telegram_init_data: str | None = Header(default=None)
 ):
@@ -439,3 +440,4 @@ async def admin_reset_test_user(
 def mount_stars_payments(app: FastAPI, dp: Dispatcher) -> None:
     init_payments_db()
     dp.include_router(router)
+    app.include_router(api_router)
