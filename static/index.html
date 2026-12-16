@@ -185,6 +185,10 @@
       box-shadow: inset 0 0 0 1px rgba(0, 255, 194, 0.4);
     }
 
+    .shared-actions-panel {
+      margin-bottom: 14px;
+    }
+
     .glass-panel {
       background: var(--glass-bg);
       backdrop-filter: blur(20px);
@@ -561,11 +565,11 @@
     }
 
     .admin-box {
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 12px;
       border-radius: 18px;
-      background: rgba(255, 184, 0, 0.06);
-      border: 1px dashed rgba(255, 184, 0, 0.35);
+      background: rgba(255, 184, 0, 0.08);
+      border: 1px dashed rgba(255, 184, 0, 0.42);
     }
 
     .admin-head {
@@ -919,6 +923,21 @@
       </div>
     </header>
 
+    <div id="shared-actions-panel" class="shared-actions-panel">
+      <button id="lobby-invite-btn" class="btn-neon btn-mint" type="button" style="margin-top: 0;">Пригласить друзей</button>
+
+      <div id="lobby-admin-box" class="admin-box" style="display: none;">
+        <div class="admin-head">
+          <span id="admin-title">АДМИНКА ТЕСТА</span>
+          <span id="lobby-draw-cost" style="color: var(--neon-mint);">ЗАПУСК: —★</span>
+        </div>
+        <div class="admin-btns">
+          <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
+          <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
+        </div>
+      </div>
+    </div>
+
     <section id="screen-skeleton" class="screen active">
       <div class="glass-panel">
         <div class="skeleton-box" style="height: 20px; width: 45%; margin-bottom: 14px;"></div>
@@ -982,20 +1001,8 @@
 
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
 
-        <button id="lobby-invite-btn" class="btn-neon btn-mint" type="button">Пригласить друзей</button>
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
         <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
-
-        <div id="lobby-admin-box" class="admin-box" style="display: none;">
-          <div class="admin-head">
-            <span id="admin-title">АДМИНКА ТЕСТА</span>
-            <span id="lobby-draw-cost" style="color: var(--neon-mint);">ЗАПУСК: —★</span>
-          </div>
-          <div class="admin-btns">
-            <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
-            <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -1248,6 +1255,7 @@
 
     const elLangBtnRu = document.getElementById("lang-btn-ru");
     const elLangBtnEn = document.getElementById("lang-btn-en");
+    const elSharedPanel = document.getElementById("shared-actions-panel");
 
     const elSkeletonErrorBox = document.getElementById("skeleton-error-box");
     const elSkeletonErrorText = document.getElementById("skeleton-error-text");
@@ -1373,6 +1381,9 @@
       Object.entries(screens).forEach(([key, node]) => {
         node.classList.toggle("active", key === name);
       });
+      if (elSharedPanel) {
+        elSharedPanel.style.display = name === "draw" ? "none" : "block";
+      }
     }
 
     const snowCanvas = document.getElementById("snow-canvas");
