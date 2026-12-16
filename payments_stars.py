@@ -33,6 +33,7 @@ def parse_admin_ids(raw: str) -> set[int]:
 
 
 ADMIN_IDS = parse_admin_ids(ADMIN_IDS_RAW)
+print(f"[DEBUG ADMIN_IDS] raw={ADMIN_IDS_RAW!r} parsed={sorted(ADMIN_IDS)!r}", flush=True)
 
 
 def is_admin_user(user_id: int) -> bool:

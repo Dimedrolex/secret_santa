@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from payments_stars import (
+    ADMIN_IDS,
     BOT_TOKEN,
     calc_draw_stars,
     consume_draw_payment_in_tx,
@@ -100,6 +101,7 @@ polling_task: asyncio.Task | None = None
 
 @bot_router.message(CommandStart())
 async def cmd_start(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else None
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [
@@ -111,9 +113,15 @@ async def cmd_start(message: Message) -> None:
         ]
     )
     await message.answer(
-        "Заходи в Тайного Санту: занимай слот в лобби и дождись распределения пар.",
+        f"Заходи в Тайного Санту: занимай слот в лобби и дождись распределения пар.\nТвой Telegram ID: {uid}",
         reply_markup=kb,
     )
+
+
+@bot_router.message(Command("id"))
+async def cmd_id(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else None
+    await message.answer(f"Твой Telegram ID: {uid}\nADMIN_IDS на сервере: {sorted(ADMIN_IDS)}")
 
 
 @bot_router.message(Command("status"))
@@ -161,6 +169,9 @@ async def index():
 @app.get("/api/state")
 async def api_state(x_telegram_init_data: str | None = Header(default=None)):
     user_id = verify_and_get_user_id(x_telegram_init_data or "")
+    admin_flag = is_admin_user(user_id)
+    print(f"[DEBUG STATE] user_id={user_id!r}, is_admin={admin_flag!r}, admin_ids={sorted(ADMIN_IDS)!r}", flush=True)
+
     with open_db() as conn:
         users = conn.execute(
             "SELECT user_id, full_name, username FROM participants ORDER BY joined_at ASC, rowid ASC"
@@ -189,7 +200,6 @@ async def api_state(x_telegram_init_data: str | None = Header(default=None)):
 
         players_count = len(users)
         stars_needed = calc_draw_stars(players_count)
-        admin_flag = is_admin_user(user_id)
         has_unused_pay = has_unused_draw_payment(conn, user_id, round_id, stars_needed) if admin_flag else False
         test_bypass = has_test_bypass(user_id) if admin_flag else False
 
