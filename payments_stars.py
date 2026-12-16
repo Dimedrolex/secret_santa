@@ -1,6 +1,3 @@
-from dotenv import load_dotenv
-
-load_dotenv()
 import hashlib
 import hmac
 import json
@@ -9,35 +6,62 @@ import sqlite3
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Iterator
 from urllib.parse import parse_qsl
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.types import LabeledPrice, Message, PreCheckoutQuery
+from dotenv import load_dotenv
 from fastapi import APIRouter, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
-DB_PATH = os.environ.get("DB_PATH", "secret_santa.db")
-ADMIN_IDS_RAW = os.environ.get("ADMIN_IDS", "")
-INIT_DATA_MAX_AGE_SECONDS = int(os.environ.get("INIT_DATA_MAX_AGE_SECONDS", "86400"))
+_ENV_PATH = Path(__file__).resolve().parent / ".env"
+load_dotenv(dotenv_path=_ENV_PATH, override=True)
+
+_ADMIN_KEY_CANDIDATES = ("ADMIN_IDS", "ADMIN_ID", "ADMINS", "ADMIN")
 
 
 def parse_admin_ids(raw: str) -> set[int]:
     result: set[int] = set()
-    for part in raw.replace(";", ",").split(","):
-        part = part.strip()
+    for part in (raw or "").replace(";", ",").split(","):
+        part = part.strip().strip('"').strip("'")
         if part.isdigit():
             result.add(int(part))
     return result
 
 
-ADMIN_IDS = parse_admin_ids(ADMIN_IDS_RAW)
-print(f"[DEBUG ADMIN_IDS] raw={ADMIN_IDS_RAW!r} parsed={sorted(ADMIN_IDS)!r}", flush=True)
+def get_admin_ids() -> set[int]:
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+    for key in _ADMIN_KEY_CANDIDATES:
+        val = os.environ.get(key, "")
+        parsed = parse_admin_ids(val)
+        if parsed:
+            return parsed
+    return set()
+
+
+def _refresh_env() -> None:
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
+
+
+_refresh_env()
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+DB_PATH = os.environ.get("DB_PATH", "secret_santa.db")
+ADMIN_IDS: set[int] = get_admin_ids()
+INIT_DATA_MAX_AGE_SECONDS = int(os.environ.get("INIT_DATA_MAX_AGE_SECONDS", "86400"))
+
+print(
+    f"[DEBUG ADMIN_IDS] keys={{k: os.environ.get(k, '') for k in _ADMIN_KEY_CANDIDATES}!r} active={sorted(ADMIN_IDS)!r}",
+    flush=True,
+)
 
 
 def is_admin_user(user_id: int) -> bool:
-    return user_id in ADMIN_IDS
+    active_ids = get_admin_ids()
+    ADMIN_IDS.clear()
+    ADMIN_IDS.update(active_ids)
+    return int(user_id) in active_ids
 
 
 def get_db() -> sqlite3.Connection:
