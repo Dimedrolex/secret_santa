@@ -52,7 +52,7 @@ ADMIN_IDS: set[int] = get_admin_ids()
 INIT_DATA_MAX_AGE_SECONDS = int(os.environ.get("INIT_DATA_MAX_AGE_SECONDS", "86400"))
 
 print(
-    f"[DEBUG ADMIN_IDS] keys={{k: os.environ.get(k, '') for k in _ADMIN_KEY_CANDIDATES}!r} active={sorted(ADMIN_IDS)!r}",
+    f"[DEBUG ADMIN_IDS] keys={ {k: os.environ.get(k, '') for k in _ADMIN_KEY_CANDIDATES} } active={sorted(ADMIN_IDS)!r}",
     flush=True,
 )
 
