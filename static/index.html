@@ -982,17 +982,18 @@
 
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
 
+        <button id="lobby-invite-btn" class="btn-neon btn-mint" type="button">Пригласить друзей</button>
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
-        <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку • 100 ★</button>
+        <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
 
         <div id="lobby-admin-box" class="admin-box" style="display: none;">
           <div class="admin-head">
             <span id="admin-title">АДМИНКА ТЕСТА</span>
-            <span id="lobby-draw-cost" style="color: var(--neon-mint);">ЗАПУСК: 100★</span>
+            <span id="lobby-draw-cost" style="color: var(--neon-mint);">ЗАПУСК: —★</span>
           </div>
           <div class="admin-btns">
             <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
-            <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить оплату</button>
+            <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
           </div>
         </div>
       </div>
@@ -1102,18 +1103,20 @@
         drawClosedTag: "Жеребьёвка закрыта",
         drawClosedHint: "Распределение пар уже состоялось без твоего слота.",
         inGameTag: "Ты в игре",
-        adminLobbyHint: (n, stars) => `Запуск жеребьёвки (${n} игр.): ${stars} ★.`,
+        adminLobbyHint: (n, stars) =>
+          stars !== null ? `Запуск жеребьёвки (${n} игр.): ${stars} ★.` : `Запуск жеребьёвки (${n} игр.).`,
         userLobbyHint: "Ждём остальных участников и старт от организатора.",
         fallbackJoin: "Занять слот",
         drawBtnTest: "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ (ТЕСТ)",
-        drawBtnStars: (stars) => `ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ • ${stars} ★`,
+        drawBtnStars: (stars) =>
+          stars !== null ? `ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ • ${stars} ★` : "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ",
         drawMinPlayers: "НУЖНО МИНИМУМ 2 УЧАСТНИКА",
         adminTitle: "АДМИНКА ТЕСТА",
         adminCostTest: "ТЕСТ: 0★",
-        adminCostStars: (stars) => `ЗАПУСК: ${stars}★`,
+        adminCostStars: (stars) => (stars !== null ? `ЗАПУСК: ${stars}★` : "ЗАПУСК: —★"),
         bypassOn: "Тест 0★: ВКЛ",
         bypassOff: "Тест без ★",
-        resetPay: "Сбросить оплату",
+        resetPay: "Сбросить тест",
         frontBadge: "КАРТА ЗАПЕЧАТАНА",
         frontTitle: "ТВОЙ ПОЛУЧАТЕЛЬ ГОТОВ",
         frontSub: "Удерживай кнопку 1.5 сек или свайпни карту",
@@ -1137,11 +1140,13 @@
         badStatusErr: (code) => `Ошибка сервера (${code})`,
         badJsonErr: "Сервер вернул некорректный ответ",
         connErr: (code) => `Ошибка соединения (${code})`,
+        starsUnavailable: "Оплата Stars недоступна в этом приложении",
+        invalidInvoiceStars: "Некорректная стоимость счёта от сервера",
         payCancelled: (stars) => `Оплата ${stars} ★ отменена`,
         payFailed: "Ошибка оплаты звёздами",
         bypassEnabled: "Тест без ★ включён",
         bypassDisabled: "Тест без ★ выключен",
-        payResetToast: "Оплата сброшена",
+        payResetToast: "Тестовый режим сброшен",
       },
       en: {
         loadFailed: "Failed to load state",
@@ -1160,18 +1165,20 @@
         drawClosedTag: "Draw closed",
         drawClosedHint: "Pairs were already drawn without your slot.",
         inGameTag: "You are in",
-        adminLobbyHint: (n, stars) => `Start draw (${n} players): ${stars} ★.`,
+        adminLobbyHint: (n, stars) =>
+          stars !== null ? `Start draw (${n} players): ${stars} ★.` : `Start draw (${n} players).`,
         userLobbyHint: "Waiting for other players and the host to start.",
         fallbackJoin: "Claim slot",
         drawBtnTest: "START DRAW (TEST)",
-        drawBtnStars: (stars) => `START DRAW • ${stars} ★`,
+        drawBtnStars: (stars) =>
+          stars !== null ? `START DRAW • ${stars} ★` : "START DRAW",
         drawMinPlayers: "AT LEAST 2 PLAYERS REQUIRED",
         adminTitle: "TEST ADMIN",
         adminCostTest: "TEST: 0★",
-        adminCostStars: (stars) => `DRAW: ${stars}★`,
+        adminCostStars: (stars) => (stars !== null ? `DRAW: ${stars}★` : "DRAW: —★"),
         bypassOn: "Test 0★: ON",
         bypassOff: "Test no ★",
-        resetPay: "Reset payment",
+        resetPay: "Reset test",
         frontBadge: "CARD SEALED",
         frontTitle: "YOUR MATCH IS READY",
         frontSub: "Hold button for 1.5s or swipe card",
@@ -1195,11 +1202,13 @@
         badStatusErr: (code) => `Server error (${code})`,
         badJsonErr: "Invalid response from server",
         connErr: (code) => `Connection error (${code})`,
+        starsUnavailable: "Stars payment is not available in this client",
+        invalidInvoiceStars: "Invalid invoice price returned by server",
         payCancelled: (stars) => `${stars} ★ payment cancelled`,
         payFailed: "Stars payment failed",
         bypassEnabled: "Test without ★ enabled",
         bypassDisabled: "Test without ★ disabled",
-        payResetToast: "Payment reset",
+        payResetToast: "Test mode reset",
       },
     };
 
@@ -1259,6 +1268,7 @@
     const elLobbyStatusTag = document.getElementById("lobby-status-tag");
     const elSlotsGrid = document.getElementById("slots-grid");
     const elLobbyHint = document.getElementById("lobby-hint");
+    const elLobbyInvite = document.getElementById("lobby-invite-btn");
     const elFallbackJoin = document.getElementById("fallback-join-btn");
     const elFallbackDraw = document.getElementById("fallback-draw-btn");
 
@@ -1283,6 +1293,17 @@
     const elShareInvite = document.getElementById("share-invite-btn");
     const elFlash = document.getElementById("flash-overlay");
 
+    function getServerDrawStars(data) {
+      if (!data) return null;
+      const raw = data.draw_stars;
+      if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
+      if (typeof raw === "string" && raw.trim() !== "") {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      }
+      return null;
+    }
+
     function applyStaticTranslations() {
       document.documentElement.lang = currentLang;
       elLangBtnRu.classList.toggle("active", currentLang === "ru");
@@ -1299,6 +1320,7 @@
       elSlotsCap.textContent = t("slotsCap");
       elLobbyStatusTag.textContent = t("waiting");
       elLobbyHint.textContent = t("userLobbyHint");
+      elLobbyInvite.textContent = t("shareInvite");
       elFallbackJoin.textContent = t("fallbackJoin");
 
       elAdminTitle.textContent = t("adminTitle");
@@ -1332,12 +1354,6 @@
 
     elLangBtnRu.addEventListener("click", () => setLanguage("ru"));
     elLangBtnEn.addEventListener("click", () => setLanguage("en"));
-
-    function calcDrawStars(playersCount) {
-      const n = Math.max(0, Number(playersCount) || 0);
-      if (n <= 10) return 100;
-      return 100 + (n - 10) * 5;
-    }
 
     function haptic(type, val) {
       if (!tg || !tg.HapticFeedback) return;
@@ -1525,7 +1541,9 @@
       isOnline = true;
       showToast(t("onlineToast"));
       loadState({ silent: true });
-      if (!isFlipped) startPolling();
+      if (!isFlipped && !(appState && appState.draw_done && appState.receiver)) {
+        startPolling();
+      }
     });
 
     window.addEventListener("offline", () => {
@@ -1589,16 +1607,16 @@
         testBypassActive = me.test_bypass_active;
       }
 
-      const stars = calcDrawStars(data.participants_count || 2);
+      const stars = getServerDrawStars(data);
       elLobbyDrawCost.textContent = testBypassActive ? t("adminCostTest") : t("adminCostStars", stars);
       elBtnToggleBypass.textContent = testBypassActive ? t("bypassOn") : t("bypassOff");
       elBtnToggleBypass.classList.toggle("on", testBypassActive);
     }
 
     function updateMainButton(data) {
-      const canDraw = data && !data.draw_done && data.me.is_admin && data.me.is_joined;
-      const enoughUsers = data && data.participants_count >= 2;
-      const stars = calcDrawStars(data ? data.participants_count : 2);
+      const canDraw = Boolean(data && !data.draw_done && data.me && data.me.is_admin && data.me.is_joined);
+      const enoughUsers = Boolean(data && data.participants_count >= 2);
+      const stars = getServerDrawStars(data);
       const label = enoughUsers
         ? (testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
         : t("drawMinPlayers");
@@ -1626,7 +1644,14 @@
 
     if (tg && tg.MainButton) {
       tg.MainButton.onClick(() => {
-        if (appState && appState.me.is_admin && !appState.draw_done && appState.participants_count >= 2 && !isDrawing) {
+        if (
+          appState &&
+          appState.me &&
+          appState.me.is_admin &&
+          !appState.draw_done &&
+          appState.participants_count >= 2 &&
+          !isDrawing
+        ) {
           handleDraw();
         }
       });
@@ -1697,6 +1722,7 @@
       const slotItems = normalizeParticipants(data);
 
       if (data.draw_done && data.receiver) {
+        stopPolling();
         setActiveScreen("draw");
         updateMainButton(data);
 
@@ -1715,12 +1741,12 @@
 
         if (isFlipped) {
           elFlipCard.classList.add("flipped");
-          stopPolling();
         }
         return;
       }
 
       if (data.draw_done && !data.me.is_joined) {
+        stopPolling();
         setActiveScreen("lobby");
         elLobbyNow.textContent = data.participants_count;
         elLobbyTarget.textContent = "∞";
@@ -1731,7 +1757,6 @@
         elFallbackJoin.style.display = "none";
         updateMainButton(data);
         renderAdminUI(data);
-        stopPolling();
         return;
       }
 
@@ -1752,7 +1777,7 @@
       renderGarland(data.participants_count);
       renderSlots(slotItems);
 
-      const stars = calcDrawStars(data.participants_count || 2);
+      const stars = getServerDrawStars(data);
       elLobbyStatusTag.textContent = t("inGameTag");
       elLobbyHint.textContent = data.me.is_admin
         ? t("adminLobbyHint", data.participants_count, stars)
@@ -1770,14 +1795,20 @@
       }
     }
 
+    function canKeepPolling() {
+      if (isFlipped) return false;
+      if (appState && appState.draw_done) return false;
+      return Boolean(initData && isOnline && !document.hidden);
+    }
+
     function scheduleNextPoll() {
-      if (!isPollingLoopActive || isFlipped || !initData || !isOnline || document.hidden) {
+      if (!isPollingLoopActive || !canKeepPolling()) {
         return;
       }
       if (pollTimeout) clearTimeout(pollTimeout);
       pollTimeout = setTimeout(async () => {
         pollTimeout = null;
-        if (!isPollingLoopActive || isFlipped || !initData || !isOnline || document.hidden) {
+        if (!isPollingLoopActive || !canKeepPolling()) {
           return;
         }
         await loadState({ silent: true });
@@ -1786,7 +1817,7 @@
     }
 
     function startPolling() {
-      if (!initData || !isOnline || isFlipped) return;
+      if (!canKeepPolling()) return;
       isPollingLoopActive = true;
       if (!pollTimeout) {
         scheduleNextPoll();
@@ -1802,7 +1833,7 @@
         const data = await api("/api/state");
         if (!silent) showToast("");
         renderState(data);
-        if (!data.draw_done || !isFlipped) {
+        if (canKeepPolling()) {
           startPolling();
         }
       } catch (err) {
@@ -1868,17 +1899,25 @@
       showToast("");
 
       try {
-        if (testBypassActive || !tg || typeof tg.openInvoice !== "function") {
+        if (testBypassActive) {
           await runDrawRequest();
           resetDrawUiLock();
           return;
+        }
+
+        if (!tg || typeof tg.openInvoice !== "function") {
+          throw new Error(t("starsUnavailable"));
         }
 
         const inv = await api("/api/draw/invoice", "POST", {
           init_data: initData,
         });
 
-        const starsNeeded = Number(inv.stars) || calcDrawStars((appState && appState.participants_count) || 2);
+        const rawStars = Number(inv.stars);
+        if (!Number.isFinite(rawStars) || rawStars <= 0) {
+          throw new Error(t("invalidInvoiceStars"));
+        }
+        const starsNeeded = rawStars;
 
         if (inv.already_paid || !inv.invoice_link) {
           await runDrawRequest();
@@ -1911,11 +1950,14 @@
       if (!initData) return;
       try {
         const nextBypass = !testBypassActive;
-        await api("/api/admin/toggle-test-pay", "POST", {
+        const resp = await api("/api/admin/toggle-test-pay", "POST", {
           init_data: initData,
           enabled: nextBypass,
         });
-        testBypassActive = nextBypass;
+        testBypassActive = typeof resp.test_bypass_active === "boolean" ? resp.test_bypass_active : nextBypass;
+        if (appState && appState.me) {
+          appState.me.test_bypass_active = testBypassActive;
+        }
         haptic("select");
         showToast(testBypassActive ? t("bypassEnabled") : t("bypassDisabled"));
         renderAdminUI(appState);
@@ -1928,8 +1970,11 @@
     elBtnResetPay.addEventListener("click", async () => {
       if (!initData) return;
       try {
-        await api("/api/admin/reset-test-user", "POST", { init_data: initData });
-        testBypassActive = false;
+        const resp = await api("/api/admin/reset-test-user", "POST", { init_data: initData });
+        testBypassActive = typeof resp.test_bypass_active === "boolean" ? resp.test_bypass_active : false;
+        if (appState && appState.me) {
+          appState.me.test_bypass_active = testBypassActive;
+        }
         haptic("select");
         showToast(t("payResetToast"));
         renderAdminUI(appState);
@@ -2046,9 +2091,12 @@
       haptic("select");
     });
 
-    elShareInvite.addEventListener("click", async () => {
+    async function shareInviteLink() {
       haptic("impact", "light");
-      const inviteUrl = window.location.origin + "/";
+      const inviteUrl =
+        appState && typeof appState.invite_url === "string" && appState.invite_url.trim()
+          ? appState.invite_url.trim()
+          : window.location.origin + "/";
       const inviteText = t("shareText");
       if (tg && typeof tg.openTelegramLink === "function") {
         const shareLink =
@@ -2066,7 +2114,10 @@
       } catch (_) {
         showToast(t("inviteCopyErr"), true);
       }
-    });
+    }
+
+    elLobbyInvite.addEventListener("click", shareInviteLink);
+    elShareInvite.addEventListener("click", shareInviteLink);
 
     elReceiverHandle.addEventListener("click", async () => {
       const handle = elReceiverHandle.dataset.handle;
@@ -2093,7 +2144,7 @@
         }
       } else {
         startSnow();
-        if (initData && isOnline && !isFlipped) {
+        if (canKeepPolling()) {
           loadState({ silent: true });
           scheduleNextPoll();
         }
