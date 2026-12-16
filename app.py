@@ -38,11 +38,16 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "").strip().lstrip("@")
 APP_SHORT_NAME = os.environ.get("APP_SHORT_NAME", "").strip()
 
 
+_RESOLVED_BOT_USERNAME: str = BOT_USERNAME
+
+
 def build_invite_url() -> str:
-    if BOT_USERNAME and APP_SHORT_NAME:
-        return f"https://t.me/{BOT_USERNAME}/{APP_SHORT_NAME}?startapp=join"
-    if BOT_USERNAME:
-        return f"https://t.me/{BOT_USERNAME}?startapp=join"
+    uname = (_RESOLVED_BOT_USERNAME or os.environ.get("BOT_USERNAME", "") or BOT_USERNAME).strip().lstrip("@")
+    short_name = (os.environ.get("APP_SHORT_NAME", "") or APP_SHORT_NAME).strip()
+    if uname and short_name:
+        return f"https://t.me/{uname}/{short_name}?startapp=join"
+    if uname:
+        return f"https://t.me/{uname}?startapp=join"
     return WEBAPP_URL
 
 
@@ -136,8 +141,15 @@ async def cmd_status(message: Message) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global polling_task
+    global polling_task, _RESOLVED_BOT_USERNAME
     init_game_db()
+    if not _RESOLVED_BOT_USERNAME and BOT_TOKEN:
+        try:
+            me = await bot.get_me()
+            if me and me.username:
+                _RESOLVED_BOT_USERNAME = me.username.strip()
+        except Exception:
+            pass
     polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
     try:
         yield
