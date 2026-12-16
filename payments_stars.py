@@ -1,4 +1,5 @@
 from dotenv import load_dotenv
+
 load_dotenv()
 import hashlib
 import hmac
@@ -6,7 +7,9 @@ import json
 import os
 import sqlite3
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from typing import Iterator
 from urllib.parse import parse_qsl
 
 from aiogram import Bot, Dispatcher, F, Router
@@ -44,8 +47,17 @@ def get_db() -> sqlite3.Connection:
     return conn
 
 
+@contextmanager
+def open_db() -> Iterator[sqlite3.Connection]:
+    conn = get_db()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def init_payments_db() -> None:
-    with get_db() as conn:
+    with open_db() as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS star_payments (
@@ -81,7 +93,7 @@ def calc_draw_stars(players_count: int) -> int:
 def has_test_bypass(user_id: int) -> bool:
     if not is_admin_user(user_id):
         return False
-    with get_db() as conn:
+    with open_db() as conn:
         row = conn.execute(
             "SELECT enabled FROM test_bypass WHERE user_id = ?",
             (user_id,),
@@ -91,7 +103,7 @@ def has_test_bypass(user_id: int) -> bool:
 
 def set_test_bypass(user_id: int, enabled: bool) -> None:
     now = datetime.now(timezone.utc).isoformat()
-    with get_db() as conn:
+    with open_db() as conn:
         conn.execute(
             """
             INSERT INTO test_bypass (user_id, enabled, updated_at)
@@ -106,9 +118,11 @@ def set_test_bypass(user_id: int, enabled: bool) -> None:
 
 
 def reset_test_state_for_user(user_id: int) -> None:
-    with get_db() as conn:
-        conn.execute("DELETE FROM test_bypass WHERE user_id = ?", (user_id,))
-        conn.execute("DELETE FROM star_payments WHERE user_id = ?", (user_id,))
+    with open_db() as conn:
+        conn.execute(
+            "DELETE FROM test_bypass WHERE user_id = ?",
+            (user_id,),
+        )
         conn.commit()
 
 
@@ -149,30 +163,73 @@ def _parse_invoice_payload(raw_payload: str | None) -> dict | None:
     return data
 
 
-def _validate_invoice_against_db(
+def _validate_invoice_base(
+    conn: sqlite3.Connection,
+    payer_id: int,
+    currency: str,
+    amount: int,
+    payload: dict | None,
+) -> tuple[bool, str, dict | None]:
+    if currency != "XTR":
+        return False, "Неверная валюта платежа", None
+    if not isinstance(amount, int) or amount <= 0:
+        return False, "Некорректная сумма платежа", None
+    if not payload:
+        return False, "Некорректные данные счёта", None
+
+    payload_user_id = payload.get("user_id")
+    payload_round_id = payload.get("round_id")
+    payload_players_count = payload.get("players_count")
+    payload_stars = payload.get("stars")
+
+    if not isinstance(payload_user_id, int) or payload_user_id != payer_id:
+        return False, "Платёж не соответствует пользователю счёта", None
+    if not is_admin_user(payer_id):
+        return False, "Запускать жеребьёвку может только организатор", None
+    if not isinstance(payload_round_id, str) or not _round_exists(conn, payload_round_id):
+        return False, "Указанный раунд не найден", None
+    if (
+        isinstance(payload_players_count, bool)
+        or not isinstance(payload_players_count, int)
+        or payload_players_count < 2
+    ):
+        return False, "Некорректное число участников в счёте", None
+
+    expected_stars = calc_draw_stars(payload_players_count)
+    if (
+        isinstance(payload_stars, bool)
+        or not isinstance(payload_stars, int)
+        or payload_stars != expected_stars
+    ):
+        return False, "Несогласованная стоимость в данных счёта", None
+    if amount != expected_stars:
+        return False, f"Сумма оплаты должна составлять {expected_stars} ★", None
+
+    return True, "OK", {
+        "user_id": payload_user_id,
+        "round_id": payload_round_id,
+        "players_count": payload_players_count,
+        "stars": expected_stars,
+    }
+
+
+def _validate_pre_checkout(
     conn: sqlite3.Connection,
     payer_id: int,
     currency: str,
     amount: int,
     payload: dict | None,
 ) -> tuple[bool, str]:
-    if currency != "XTR":
-        return False, "Неверная валюта платежа"
-    if not isinstance(amount, int) or amount <= 0:
-        return False, "Некорректная сумма платежа"
-    if not payload:
-        return False, "Некорректные данные счёта"
+    ok, reason, normalized = _validate_invoice_base(
+        conn=conn,
+        payer_id=payer_id,
+        currency=currency,
+        amount=amount,
+        payload=payload,
+    )
+    if not ok or not normalized:
+        return False, reason
 
-    payload_user_id = payload.get("user_id")
-    payload_round_id = payload.get("round_id")
-    payload_stars = payload.get("stars")
-
-    if not isinstance(payload_user_id, int) or payload_user_id != payer_id:
-        return False, "Платёж не соответствует пользователю счёта"
-    if not is_admin_user(payer_id):
-        return False, "Запускать жеребьёвку может только организатор"
-    if not isinstance(payload_round_id, str) or not _round_exists(conn, payload_round_id):
-        return False, "Указанный раунд не найден"
     if _is_draw_done_in_conn(conn):
         return False, "Жеребьёвка уже выполнена"
 
@@ -180,13 +237,35 @@ def _validate_invoice_against_db(
     if current_count < 2:
         return False, "Нужно минимум 2 участника"
 
-    expected_stars = calc_draw_stars(current_count)
-    if not isinstance(payload_stars, int) or payload_stars != expected_stars:
-        return False, f"Стоимость жеребьёвки изменилась (актуально {expected_stars} ★)"
-    if amount != expected_stars:
-        return False, f"Сумма оплаты должна составлять {expected_stars} ★"
+    if normalized["players_count"] != current_count:
+        actual_stars = calc_draw_stars(current_count)
+        return False, f"Число участников изменилось (актуально {actual_stars} ★)"
 
     return True, "OK"
+
+
+def _validate_successful_payment(
+    conn: sqlite3.Connection,
+    payer_id: int,
+    currency: str,
+    amount: int,
+    charge_id: str | None,
+    payload: dict | None,
+) -> tuple[bool, str, dict | None]:
+    if not charge_id or not isinstance(charge_id, str) or not charge_id.strip():
+        return False, "Отсутствует идентификатор транзакции", None
+
+    ok, reason, normalized = _validate_invoice_base(
+        conn=conn,
+        payer_id=payer_id,
+        currency=currency,
+        amount=amount,
+        payload=payload,
+    )
+    if not ok or not normalized:
+        return False, reason, None
+
+    return True, "OK", normalized
 
 
 def has_unused_draw_payment(
@@ -295,6 +374,7 @@ class ResetTestRequest(BaseModel):
 
 router = Router(name="stars_payments")
 api_router = APIRouter()
+_shared_bot: Bot | None = None
 
 
 @router.pre_checkout_query()
@@ -302,8 +382,8 @@ async def on_pre_checkout(pre_checkout_query: PreCheckoutQuery) -> None:
     payer_id = pre_checkout_query.from_user.id if pre_checkout_query.from_user else 0
     payload = _parse_invoice_payload(pre_checkout_query.invoice_payload)
 
-    with get_db() as conn:
-        ok, reason = _validate_invoice_against_db(
+    with open_db() as conn:
+        ok, reason = _validate_pre_checkout(
             conn=conn,
             payer_id=payer_id,
             currency=pre_checkout_query.currency,
@@ -325,18 +405,19 @@ async def on_successful_payment(message: Message) -> None:
     charge_id = sp.telegram_payment_charge_id
     payload = _parse_invoice_payload(sp.invoice_payload)
 
-    with get_db() as conn:
-        ok, _ = _validate_invoice_against_db(
+    with open_db() as conn:
+        ok, _, normalized = _validate_successful_payment(
             conn=conn,
             payer_id=payer_id,
             currency=sp.currency,
             amount=stars_amount,
+            charge_id=charge_id,
             payload=payload,
         )
-        if not ok or not payload:
+        if not ok or not normalized:
             return
 
-        round_id = str(payload["round_id"])
+        round_id = normalized["round_id"]
         now = datetime.now(timezone.utc).isoformat()
         conn.execute(
             """
@@ -359,7 +440,7 @@ async def create_draw_invoice(
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Запуск жеребьёвки доступен только организатору")
 
-    with get_db() as conn:
+    with open_db() as conn:
         if _is_draw_done_in_conn(conn):
             raise HTTPException(status_code=400, detail="Жеребьёвка уже выполнена")
 
@@ -381,25 +462,24 @@ async def create_draw_invoice(
                 "invoice_link": None,
             }
 
-    bot = Bot(token=BOT_TOKEN)
-    try:
-        link = await bot.create_invoice_link(
-            title="Запуск жеребьёвки Secret Santa",
-            description=f"Раунд {round_id}: распределение пар для {actual_count} игроков ({stars_amount} ★)",
-            payload=json.dumps(
-                {
-                    "user_id": user_id,
-                    "round_id": round_id,
-                    "players_count": actual_count,
-                    "stars": stars_amount,
-                }
-            ),
-            provider_token="",
-            currency="XTR",
-            prices=[LabeledPrice(label=f"Жеребьёвка ({actual_count} игр.)", amount=stars_amount)],
-        )
-    finally:
-        await bot.session.close()
+    if _shared_bot is None:
+        raise HTTPException(status_code=500, detail="Telegram Bot не инициализирован")
+
+    link = await _shared_bot.create_invoice_link(
+        title="Запуск жеребьёвки Secret Santa",
+        description=f"Раунд {round_id}: распределение пар для {actual_count} игроков ({stars_amount} ★)",
+        payload=json.dumps(
+            {
+                "user_id": user_id,
+                "round_id": round_id,
+                "players_count": actual_count,
+                "stars": stars_amount,
+            }
+        ),
+        provider_token="",
+        currency="XTR",
+        prices=[LabeledPrice(label=f"Жеребьёвка ({actual_count} игр.)", amount=stars_amount)],
+    )
 
     return {
         "already_paid": False,
@@ -437,7 +517,10 @@ async def admin_reset_test_user(
     return {"ok": True, "test_bypass_active": False}
 
 
-def mount_stars_payments(app: FastAPI, dp: Dispatcher) -> None:
+def mount_stars_payments(app: FastAPI, dp: Dispatcher, bot: Bot | None = None) -> None:
+    global _shared_bot
+    if bot is not None:
+        _shared_bot = bot
     init_payments_db()
     dp.include_router(router)
     app.include_router(api_router)

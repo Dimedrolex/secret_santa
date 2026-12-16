@@ -1,12 +1,15 @@
 import asyncio
 import json
+import os
 import random
 import sqlite3
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from urllib.parse import parse_qsl
 
-from aiogram import Bot, Dispatcher
+from aiogram import Bot, Dispatcher, Router
+from aiogram.filters import Command, CommandStart
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +24,7 @@ from payments_stars import (
     has_unused_draw_payment,
     is_admin_user,
     mount_stars_payments,
+    open_db,
     verify_and_get_user_id,
 )
 
@@ -28,9 +32,21 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 INDEX_FILE = STATIC_DIR / "index.html"
 
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://secret-santa-l12v.onrender.com/").strip()
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "").strip().lstrip("@")
+APP_SHORT_NAME = os.environ.get("APP_SHORT_NAME", "").strip()
+
+
+def build_invite_url() -> str:
+    if BOT_USERNAME and APP_SHORT_NAME:
+        return f"https://t.me/{BOT_USERNAME}/{APP_SHORT_NAME}?startapp=join"
+    if BOT_USERNAME:
+        return f"https://t.me/{BOT_USERNAME}?startapp=join"
+    return WEBAPP_URL
+
 
 def init_game_db() -> None:
-    with get_db() as conn:
+    with open_db() as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS participants (
@@ -78,7 +94,36 @@ class ActionPayload(BaseModel):
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+bot_router = Router(name="bot_commands")
 polling_task: asyncio.Task | None = None
+
+
+@bot_router.message(CommandStart())
+async def cmd_start(message: Message) -> None:
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Открыть Secret Santa",
+                    web_app=WebAppInfo(url=WEBAPP_URL),
+                )
+            ]
+        ]
+    )
+    await message.answer(
+        "Заходи в Тайного Санту: занимай слот в лобби и дождись распределения пар.",
+        reply_markup=kb,
+    )
+
+
+@bot_router.message(Command("status"))
+async def cmd_status(message: Message) -> None:
+    with open_db() as conn:
+        count = conn.execute("SELECT COUNT(*) AS cnt FROM participants").fetchone()["cnt"]
+        done = is_draw_done(conn)
+        round_id = get_round_id(conn)
+    state_text = "жеребьёвка проведена" if done else "идёт сбор участников"
+    await message.answer(f"Раунд: {round_id}\nУчастников: {count}\nСтатус: {state_text}")
 
 
 @asynccontextmanager
@@ -99,7 +144,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-mount_stars_payments(app, dp)
+dp.include_router(bot_router)
+mount_stars_payments(app, dp, bot)
 
 if STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -115,7 +161,7 @@ async def index():
 @app.get("/api/state")
 async def api_state(x_telegram_init_data: str | None = Header(default=None)):
     user_id = verify_and_get_user_id(x_telegram_init_data or "")
-    with get_db() as conn:
+    with open_db() as conn:
         users = conn.execute(
             "SELECT user_id, full_name, username FROM participants ORDER BY joined_at ASC, rowid ASC"
         ).fetchall()
@@ -164,6 +210,7 @@ async def api_state(x_telegram_init_data: str | None = Header(default=None)):
         "participants": participants_list,
         "participants_names": [u["full_name"] for u in users],
         "draw_stars": stars_needed,
+        "invite_url": build_invite_url(),
         "receiver": receiver_obj,
         "me": {
             "id": user_id,
@@ -192,31 +239,29 @@ async def api_join(body: ActionPayload, x_telegram_init_data: str | None = Heade
     full_name = f"{first_name} {last_name}".strip() or username or f"User {user_id}"
     full_name = full_name[:64]
 
-    conn = get_db()
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        if is_draw_done(conn):
-            conn.rollback()
-            raise HTTPException(status_code=400, detail="Жеребьёвка уже проведена")
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            if is_draw_done(conn):
+                conn.rollback()
+                raise HTTPException(status_code=400, detail="Жеребьёвка уже проведена")
 
-        conn.execute(
-            """
-            INSERT INTO participants (user_id, full_name, username)
-            VALUES (?, ?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET
-                full_name = excluded.full_name,
-                username = excluded.username
-            """,
-            (user_id, full_name, username),
-        )
-        conn.commit()
-    except HTTPException:
-        raise
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+            conn.execute(
+                """
+                INSERT INTO participants (user_id, full_name, username)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    full_name = excluded.full_name,
+                    username = excluded.username
+                """,
+                (user_id, full_name, username),
+            )
+            conn.commit()
+        except HTTPException:
+            raise
+        except Exception:
+            conn.rollback()
+            raise
 
     return {"ok": True}
 
@@ -229,56 +274,54 @@ async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Heade
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Запускать жеребьёвку может только организатор")
 
-    conn = get_db()
-    try:
-        conn.execute("BEGIN IMMEDIATE")
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
 
-        if is_draw_done(conn):
-            conn.rollback()
-            raise HTTPException(status_code=409, detail="Жеребьёвка уже выполнена")
+            if is_draw_done(conn):
+                conn.rollback()
+                raise HTTPException(status_code=409, detail="Жеребьёвка уже выполнена")
 
-        users = conn.execute(
-            "SELECT user_id FROM participants ORDER BY joined_at ASC, rowid ASC"
-        ).fetchall()
-        ids = [int(u["user_id"]) for u in users]
-        if len(ids) < 2:
-            conn.rollback()
-            raise HTTPException(status_code=400, detail="Нужно минимум 2 участника")
+            users = conn.execute(
+                "SELECT user_id FROM participants ORDER BY joined_at ASC, rowid ASC"
+            ).fetchall()
+            ids = [int(u["user_id"]) for u in users]
+            if len(ids) < 2:
+                conn.rollback()
+                raise HTTPException(status_code=400, detail="Нужно минимум 2 участника")
 
-        round_id = get_round_id(conn)
-        required_stars = calc_draw_stars(len(ids))
+            round_id = get_round_id(conn)
+            required_stars = calc_draw_stars(len(ids))
 
-        if not consume_draw_payment_in_tx(conn, user_id, round_id, required_stars):
-            conn.rollback()
-            raise HTTPException(
-                status_code=402,
-                detail=f"Не оплачен запуск жеребьёвки ({required_stars} ★)",
+            if not consume_draw_payment_in_tx(conn, user_id, round_id, required_stars):
+                conn.rollback()
+                raise HTTPException(
+                    status_code=402,
+                    detail=f"Не оплачен запуск жеребьёвки ({required_stars} ★)",
+                )
+
+            shuffled = ids[:]
+            random.shuffle(shuffled)
+            pairs = [(shuffled[i], shuffled[(i + 1) % len(shuffled)]) for i in range(len(shuffled))]
+
+            conn.execute("DELETE FROM pairs")
+            conn.executemany("INSERT INTO pairs (giver_id, receiver_id) VALUES (?, ?)", pairs)
+            updated = conn.execute(
+                """
+                UPDATE game_meta
+                SET value = '1'
+                WHERE key = 'draw_done' AND value = '0'
+                """
             )
+            if updated.rowcount != 1:
+                conn.rollback()
+                raise HTTPException(status_code=409, detail="Жеребьёвка уже выполнена")
 
-        shuffled = ids[:]
-        random.shuffle(shuffled)
-        pairs = [(shuffled[i], shuffled[(i + 1) % len(shuffled)]) for i in range(len(shuffled))]
-
-        conn.execute("DELETE FROM pairs")
-        conn.executemany("INSERT INTO pairs (giver_id, receiver_id) VALUES (?, ?)", pairs)
-        updated = conn.execute(
-            """
-            UPDATE game_meta
-            SET value = '1'
-            WHERE key = 'draw_done' AND value = '0'
-            """
-        )
-        if updated.rowcount != 1:
+            conn.commit()
+        except HTTPException:
+            raise
+        except Exception:
             conn.rollback()
-            raise HTTPException(status_code=409, detail="Жеребьёвка уже выполнена")
-
-        conn.commit()
-    except HTTPException:
-        raise
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+            raise
 
     return {"ok": True, "stars_charged": required_stars}
