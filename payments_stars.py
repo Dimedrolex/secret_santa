@@ -58,6 +58,10 @@ def open_db() -> Iterator:
     conn = get_db()
     try:
         yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -77,7 +81,7 @@ def has_test_bypass(conn, user_id: int, draw_id: int) -> bool:
 
 
 def set_test_bypass(user_id: int, draw_id: int, enabled: bool) -> None:
-    with get_db() as conn:
+    with open_db() as conn:
         if enabled:
             conn.execute(
                 """INSERT INTO draw_test_bypass (draw_id, user_id) VALUES (%s, %s)
@@ -189,7 +193,7 @@ _shared_bot: Bot | None = None
 @router.pre_checkout_query()
 async def on_pre_checkout(query: PreCheckoutQuery):
     payer = query.from_user.id if query.from_user else 0
-    with get_db() as conn:
+    with open_db() as conn:
         ok, reason, _ = _validate(payer, query.currency, int(query.total_amount), _payload(query.invoice_payload), conn)
     await query.answer(ok=ok, error_message=None if ok else reason[:200])
 
@@ -199,7 +203,7 @@ async def on_successful_payment(message: Message):
     sp = message.successful_payment
     if not sp or not message.from_user:
         return
-    with get_db() as conn:
+    with open_db() as conn:
         ok, _, data = _validate(
             message.from_user.id, sp.currency, int(sp.total_amount), _payload(sp.invoice_payload), conn
         )
@@ -233,7 +237,7 @@ def _get_current_draw(conn):
 @api_router.post("/api/draw/invoice")
 async def create_draw_invoice(body: InvoiceRequest, x_telegram_init_data: str | None = Header(default=None)):
     user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
-    with get_db() as conn:
+    with open_db() as conn:
         draw = _get_current_draw(conn)
         if not draw or int(draw["organizer_user_id"]) != user_id:
             raise HTTPException(status_code=403, detail="Оплатить запуск может только организатор")
@@ -265,7 +269,7 @@ async def toggle_test_pay(body: ToggleRequest, x_telegram_init_data: str | None 
     user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
-    with get_db() as conn:
+    with open_db() as conn:
         draw = _get_current_draw(conn)
         if not draw:
             raise HTTPException(status_code=404, detail="Розыгрыш не найден")
@@ -278,7 +282,7 @@ async def reset_test_user(body: InvoiceRequest, x_telegram_init_data: str | None
     user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
-    with get_db() as conn:
+    with open_db() as conn:
         draw = _get_current_draw(conn)
         if draw:
             set_test_bypass(user_id, int(draw["id"]), False)
