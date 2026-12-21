@@ -64,7 +64,7 @@ def get_draw(conn, code: str | None = None):
 
 def init_game_db() -> None:
     # The schema is provisioned on the dedicated Neon development branch.
-    with get_db() as conn:
+    with open_db() as conn:
         row = conn.execute(
             "SELECT id FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
         ).fetchone()
@@ -106,7 +106,7 @@ async def cmd_id(message: Message) -> None:
 
 @bot_router.message(Command("status"))
 async def cmd_status(message: Message) -> None:
-    with get_db() as conn:
+    with open_db() as conn:
         draw = get_draw(conn)
         if not draw:
             await message.answer("Розыгрыш пока не создан")
@@ -161,7 +161,7 @@ async def api_state(x_telegram_init_data: str | None = Header(default=None)):
     raw = x_telegram_init_data or ""
     user_id = verify_and_get_user_id(raw)
     code = parse_draw_code(raw)
-    with get_db() as conn:
+    with open_db() as conn:
         draw = get_draw(conn, code)
         if not draw:
             raise HTTPException(status_code=404, detail="Розыгрыш не найден")
@@ -311,6 +311,6 @@ async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Heade
 
 @app.get("/health")
 async def health():
-    with get_db() as conn:
+    with open_db() as conn:
         conn.execute("SELECT 1")
     return {"ok": True}
