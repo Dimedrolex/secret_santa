@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from payments_stars import (
     ADMIN_IDS, BOT_TOKEN, calc_draw_stars, consume_draw_payment_in_tx,
-    get_db, has_test_bypass, has_unused_draw_payment, is_admin_user,
+    get_db, open_db, has_test_bypass, has_unused_draw_payment, is_admin_user,
     mount_stars_payments, verify_and_get_user_id,
 )
 
