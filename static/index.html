@@ -1758,12 +1758,13 @@
 
     function renderState(data) {
       appState = data;
-      elHeaderOrb.style.display = "inline-flex";
+      elHeaderOrb.style.display = "none";
       hasLoadedOnce = true;
       elSkeletonErrorBox.style.display = "none";
 
-      // Всегда начинаем с портала. Сфера переводит уже записанного участника
-      // в лобби или к его результату, не пытаясь записать его повторно.
+      // Первый показ — портал. Последующие обновления состояния не должны
+      // менять выбранный пользователем экран (иначе polling выбрасывает из лобби).
+      const isInitialRender = !hasLoadedOnce;
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
         elReceiverName.textContent = data.receiver.full_name;
@@ -1778,7 +1779,7 @@
         if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       }
 
-      setActiveScreen("portal");
+      if (isInitialRender) setActiveScreen("portal");
       if (data.draw_done) {
         elPortalHint.textContent = t("drawClosedHint");
       } else if (data.me && data.me.is_joined) {
@@ -1881,6 +1882,11 @@
         const cy = rect.height ? rect.top + rect.height / 2 : canvas.height / 2;
         burstConfetti(cx, cy, 75);
         await loadState();
+        if (appState && appState.draw_done) {
+          setActiveScreen(appState.receiver ? "draw" : "lobby");
+        } else {
+          setActiveScreen("lobby");
+        }
       } catch (err) {
         showToast(err.message, true);
       } finally {
