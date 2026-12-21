@@ -3,6 +3,7 @@ import json
 import os
 import random
 import sqlite3
+import uuid
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -81,6 +82,17 @@ def init_game_db() -> None:
         )
         conn.execute("INSERT OR IGNORE INTO game_meta (key, value) VALUES ('draw_done', '0')")
         conn.execute("INSERT OR IGNORE INTO game_meta (key, value) VALUES ('round_id', 'round_1')")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS round_history (
+                round_id TEXT PRIMARY KEY,
+                saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                participants_json TEXT NOT NULL,
+                pairs_json TEXT NOT NULL,
+                draw_done INTEGER NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -286,6 +298,57 @@ async def api_join(body: ActionPayload, x_telegram_init_data: str | None = Heade
             raise
 
     return {"ok": True}
+
+
+@app.post("/api/admin/reset-round")
+async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    if not is_admin_user(user_id):
+        raise HTTPException(status_code=403, detail="Доступ запрещён")
+
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            old_round_id = get_round_id(conn)
+            participants = conn.execute(
+                "SELECT user_id, full_name, username, joined_at FROM participants ORDER BY joined_at ASC, rowid ASC"
+            ).fetchall()
+            pairs = conn.execute(
+                "SELECT giver_id, receiver_id FROM pairs ORDER BY giver_id ASC"
+            ).fetchall()
+            old_done = is_draw_done(conn)
+
+            if participants or pairs:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO round_history
+                        (round_id, participants_json, pairs_json, draw_done)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        old_round_id,
+                        json.dumps([dict(row) for row in participants], ensure_ascii=False),
+                        json.dumps([dict(row) for row in pairs], ensure_ascii=False),
+                        1 if old_done else 0,
+                    ),
+                )
+
+            new_round_id = "round_" + uuid.uuid4().hex[:12]
+            conn.execute("DELETE FROM pairs")
+            conn.execute("DELETE FROM participants")
+            conn.execute("UPDATE game_meta SET value = '0' WHERE key = 'draw_done'")
+            conn.execute(
+                "INSERT INTO game_meta (key, value) VALUES ('round_id', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (new_round_id,),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+
+    return {"ok": True, "round_id": new_round_id}
 
 
 @app.post("/api/draw")
