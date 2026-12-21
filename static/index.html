@@ -1757,6 +1757,7 @@
     }
 
     function renderState(data) {
+      const isInitialRender = !hasLoadedOnce;
       appState = data;
       elHeaderOrb.style.display = "none";
       hasLoadedOnce = true;
@@ -1764,7 +1765,6 @@
 
       // Первый показ — портал. Последующие обновления состояния не должны
       // менять выбранный пользователем экран (иначе polling выбрасывает из лобби).
-      const isInitialRender = !hasLoadedOnce;
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
         elReceiverName.textContent = data.receiver.full_name;
