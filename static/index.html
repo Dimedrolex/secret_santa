@@ -2031,8 +2031,9 @@
         await loadState();
         return;
       }
-      if (appState.draw_done && appState.receiver) {
-        setActiveScreen("draw");
+      if (appState.draw_done) {
+        if (appState.receiver) setActiveScreen("draw");
+        else setActiveScreen("lobby");
         return;
       }
       if (appState.me.is_joined) {
