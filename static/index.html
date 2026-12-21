@@ -154,6 +154,24 @@
       filter: drop-shadow(0 0 18px rgba(0, 255, 194, 0.18));
     }
 
+    .header-orb {
+      border: 1px solid rgba(0, 255, 194, 0.32);
+      background: rgba(0, 255, 194, 0.09);
+      color: var(--neon-mint);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font: 700 11px "Space Grotesk", sans-serif;
+      letter-spacing: .1em;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0,255,194,.12);
+    }
+
+    .admin-btns .btn-admin:last-child {
+      grid-column: 1 / -1;
+      border-color: rgba(255, 77, 109, .4);
+      color: #ff8ca1;
+    }
+
     .lang-switch {
       display: inline-flex;
       padding: 3px;
@@ -917,6 +935,7 @@
   <div class="app-shell">
     <header class="hero-header">
       <h1 class="hero-title">SECRET SANTA</h1>
+      <button id="header-orb" class="header-orb" type="button">✦ СФЕРА</button>
       <div class="lang-switch" role="group" aria-label="Language switch">
         <button id="lang-btn-ru" class="lang-btn active" type="button">RU</button>
         <button id="lang-btn-en" class="lang-btn" type="button">EN</button>
@@ -934,6 +953,7 @@
         <div class="admin-btns">
           <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
           <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
+          <button id="btn-reset-round" class="btn-admin" type="button">Пересоздать розыгрыш</button>
         </div>
       </div>
     </div>
@@ -1124,6 +1144,9 @@
         bypassOn: "Тест 0★: ВКЛ",
         bypassOff: "Тест без ★",
         resetPay: "Сбросить тест",
+        resetRound: "Пересоздать розыгрыш",
+        resetRoundConfirm: "Пересоздать розыгрыш? Текущие участники и результаты будут сохранены в истории, а новое лобби начнётся пустым.",
+        resetRoundDone: "Новый розыгрыш создан",
         frontBadge: "КАРТА ЗАПЕЧАТАНА",
         frontTitle: "ТВОЙ ПОЛУЧАТЕЛЬ ГОТОВ",
         frontSub: "Удерживай кнопку 1.5 сек или свайпни карту",
@@ -1186,6 +1209,9 @@
         bypassOn: "Test 0★: ON",
         bypassOff: "Test no ★",
         resetPay: "Reset test",
+        resetRound: "Create new draw",
+        resetRoundConfirm: "Create a new draw? Current players and results will be saved to history, and a fresh lobby will start empty.",
+        resetRoundDone: "New draw created",
         frontBadge: "CARD SEALED",
         frontTitle: "YOUR MATCH IS READY",
         frontSub: "Hold button for 1.5s or swipe card",
@@ -1256,6 +1282,8 @@
     const elLangBtnRu = document.getElementById("lang-btn-ru");
     const elLangBtnEn = document.getElementById("lang-btn-en");
     const elSharedPanel = document.getElementById("shared-actions-panel");
+    const elHeaderOrb = document.getElementById("header-orb");
+    const elBtnResetRound = document.getElementById("btn-reset-round");
 
     const elSkeletonErrorBox = document.getElementById("skeleton-error-box");
     const elSkeletonErrorText = document.getElementById("skeleton-error-text");
@@ -1333,6 +1361,8 @@
 
       elAdminTitle.textContent = t("adminTitle");
       elBtnResetPay.textContent = t("resetPay");
+      elBtnResetRound.textContent = t("resetRound");
+      elHeaderOrb.textContent = currentLang === "ru" ? "✦ СФЕРА" : "✦ PORTAL";
 
       elFrontBadge.textContent = t("frontBadge");
       elFrontTitle.textContent = t("frontTitle");
@@ -1728,6 +1758,7 @@
 
     function renderState(data) {
       appState = data;
+      elHeaderOrb.style.display = "inline-flex";
       hasLoadedOnce = true;
       elSkeletonErrorBox.style.display = "none";
       const slotItems = normalizeParticipants(data);
@@ -1992,6 +2023,41 @@
         updateMainButton(appState);
       } catch (err) {
         showToast(err.message, true);
+      }
+    });
+
+    elHeaderOrb.addEventListener("click", async () => {
+      if (!appState || !appState.me) {
+        await loadState();
+        return;
+      }
+      if (appState.draw_done && appState.receiver) {
+        setActiveScreen("draw");
+        return;
+      }
+      if (appState.me.is_joined) {
+        setActiveScreen("lobby");
+        return;
+      }
+      setActiveScreen("portal");
+      await handleJoin();
+    });
+
+    elBtnResetRound.addEventListener("click", async () => {
+      if (!initData || !appState || !appState.me || !appState.me.is_admin) return;
+      if (!window.confirm(t("resetRoundConfirm"))) return;
+      elBtnResetRound.disabled = true;
+      try {
+        await api("/api/admin/reset-round", "POST", { init_data: initData });
+        isFlipped = false;
+        elFlipCard.classList.remove("flipped");
+        testBypassActive = false;
+        showToast(t("resetRoundDone"));
+        await loadState({ silent: true });
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        elBtnResetRound.disabled = false;
       }
     });
 
