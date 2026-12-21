@@ -1761,17 +1761,11 @@
       elHeaderOrb.style.display = "inline-flex";
       hasLoadedOnce = true;
       elSkeletonErrorBox.style.display = "none";
-      const slotItems = normalizeParticipants(data);
 
+      // Всегда начинаем с портала. Сфера переводит уже записанного участника
+      // в лобби или к его результату, не пытаясь записать его повторно.
+      if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
-        stopPolling();
-        setActiveScreen("draw");
-        updateMainButton(data);
-
-        if (tg && tg.enableClosingConfirmation) {
-          tg.enableClosingConfirmation();
-        }
-
         elReceiverName.textContent = data.receiver.full_name;
         if (data.receiver.username) {
           elReceiverHandle.style.display = "inline-flex";
@@ -1780,51 +1774,20 @@
         } else {
           elReceiverHandle.style.display = "none";
         }
-
-        if (isFlipped) {
-          elFlipCard.classList.add("flipped");
-        }
-        return;
+        if (isFlipped) elFlipCard.classList.add("flipped");
+        if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       }
 
-      if (data.draw_done && !data.me.is_joined) {
-        stopPolling();
-        setActiveScreen("lobby");
-        elLobbyNow.textContent = data.participants_count;
-        elLobbyTarget.textContent = "∞";
-        renderGarland(data.participants_count);
-        renderSlots(slotItems);
-        elLobbyStatusTag.textContent = t("drawClosedTag");
-        elLobbyHint.textContent = t("drawClosedHint");
-        elFallbackJoin.style.display = "none";
-        updateMainButton(data);
-        renderAdminUI(data);
-        return;
+      setActiveScreen("portal");
+      if (data.draw_done) {
+        elPortalHint.textContent = t("drawClosedHint");
+      } else if (data.me && data.me.is_joined) {
+        elPortalHint.textContent = t("userLobbyHint");
+      } else {
+        elPortalHint.textContent = data.participants_count > 0
+          ? t("portalCountHint", data.participants_count)
+          : t("portalFirstHint");
       }
-
-      if (!data.me.is_joined) {
-        setActiveScreen("portal");
-        elPortalHint.textContent =
-          data.participants_count > 0
-            ? t("portalCountHint", data.participants_count)
-            : t("portalFirstHint");
-        updateMainButton(data);
-        renderAdminUI(data);
-        return;
-      }
-
-      setActiveScreen("lobby");
-      elLobbyNow.textContent = data.participants_count;
-      elLobbyTarget.textContent = "∞";
-      renderGarland(data.participants_count);
-      renderSlots(slotItems);
-
-      const stars = getServerDrawStars(data);
-      elLobbyStatusTag.textContent = t("inGameTag");
-      elLobbyHint.textContent = data.me.is_admin
-        ? t("adminLobbyHint", data.participants_count, stars)
-        : t("userLobbyHint");
-      elFallbackJoin.style.display = "none";
       updateMainButton(data);
       renderAdminUI(data);
     }
@@ -1897,6 +1860,14 @@
 
     async function handleJoin() {
       if (!initData) return;
+      if (appState && appState.draw_done) {
+        setActiveScreen(appState.receiver ? "draw" : "lobby");
+        return;
+      }
+      if (appState && appState.me && appState.me.is_joined) {
+        setActiveScreen("lobby");
+        return;
+      }
       elPortalOrb.disabled = true;
       elFallbackJoin.disabled = true;
       showToast("");
