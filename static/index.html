@@ -1435,6 +1435,17 @@
       elBtnResetPay.textContent = t("resetPay");
       elBtnResetRound.textContent = t("resetRound");
       elHeaderOrb.textContent = currentLang === "ru" ? "✦ СФЕРА" : "✦ PORTAL";
+      document.getElementById("draw-info-heading").textContent = currentLang === "ru" ? "УСЛОВИЯ РОЗЫГРЫША" : "DRAW RULES";
+      document.getElementById("wish-editor-label").textContent = currentLang === "ru" ? "МОИ ПОЖЕЛАНИЯ" : "MY WISH";
+      document.getElementById("wish-input").placeholder = currentLang === "ru" ? "Что тебе было бы приятно получить?" : "What would you like to receive?";
+      document.getElementById("wish-save-btn").textContent = currentLang === "ru" ? "Сохранить пожелание" : "Save wish";
+      document.getElementById("draw-settings-title").textContent = currentLang === "ru" ? "УСЛОВИЯ РОЗЫГРЫША" : "DRAW RULES";
+      document.querySelector('label[for="draw-title-input"]').textContent = currentLang === "ru" ? "Название" : "Title";
+      document.querySelector('label[for="draw-budget-input"]').textContent = currentLang === "ru" ? "Бюджет подарка" : "Gift budget";
+      document.querySelector('label[for="draw-rules-input"]').textContent = currentLang === "ru" ? "Правила и дополнительные условия" : "Rules and extra details";
+      document.getElementById("draw-wishes-enabled").parentElement.lastChild.textContent = currentLang === "ru" ? " Разрешить пожелания участников" : " Allow participant wishes";
+      document.getElementById("draw-settings-save").textContent = currentLang === "ru" ? "Сохранить условия" : "Save rules";
+      document.getElementById("receiver-wish-label").textContent = currentLang === "ru" ? "ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ" : "RECIPIENT'S WISH";
 
       elFrontBadge.textContent = t("frontBadge");
       elFrontTitle.textContent = t("frontTitle");
