@@ -364,9 +364,13 @@ async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None 
             if not old or int(old["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Только организатор может пересоздать розыгрыш")
             cur = conn.execute(
-                """INSERT INTO draws (organizer_user_id, title, invite_code, status, organizer_participates)
-                   VALUES (%s, %s, %s, 'open', %s) RETURNING id""",
-                (user_id, old["title"], secrets.token_urlsafe(8), old["organizer_participates"]),
+                """INSERT INTO draws
+                   (organizer_user_id, title, invite_code, status, organizer_participates, budget, rules, wishes_enabled)
+                   VALUES (%s, %s, %s, 'open', %s, %s, %s, %s) RETURNING id""",
+                (
+                    user_id, old["title"], secrets.token_urlsafe(8), old["organizer_participates"],
+                    old.get("budget") or "", old.get("rules") or "", bool(old.get("wishes_enabled", True)),
+                ),
             )
             new_id = cur.fetchone()["id"]
             conn.commit()
