@@ -104,7 +104,8 @@ def has_unused_draw_payment(conn, user_id: int, draw_id: int, required_stars: in
 
 
 def consume_draw_payment_in_tx(conn, user_id: int, draw_id: int, required_stars: int) -> bool:
-    if has_test_bypass(conn, user_id, draw_id):
+    # The configured app administrator can run draws without purchasing Stars.
+    if is_admin_user(user_id) or has_test_bypass(conn, user_id, draw_id):
         return True
     row = conn.execute(
         """SELECT id FROM star_payments WHERE draw_id = %s AND user_id = %s
@@ -269,7 +270,8 @@ async def create_draw_invoice(
         if count < 2:
             raise HTTPException(status_code=400, detail="Нужно минимум 2 участника")
         stars = calc_draw_stars(count)
-        bypass = has_test_bypass(conn, user_id, int(draw["id"]))
+        # Admin access is always free; test bypass remains available for other admins/testers.
+        bypass = is_admin_user(user_id) or has_test_bypass(conn, user_id, int(draw["id"]))
         if bypass or has_unused_draw_payment(conn, user_id, int(draw["id"]), stars):
             return {"already_paid": True, "test_bypass_active": bypass, "stars": stars, "players_count": count, "invoice_link": None}
     if _shared_bot is None:
