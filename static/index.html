@@ -1869,9 +1869,12 @@
 
       // Организатор видит лобби, даже если сам не вступал в розыгрыш.
       // Это не добавляет его в список участников.
-      if (isInitialRender) {
-        if (data.draw_done) setActiveScreen(data.receiver ? "draw" : "lobby");
-        else setActiveScreen("portal");
+      // После успешной жеребьёвки сразу показываем результат, в том числе
+      // когда состояние обновилось без перезагрузки страницы.
+      if (data.draw_done) {
+        setActiveScreen(data.receiver ? "draw" : "lobby");
+      } else if (isInitialRender) {
+        setActiveScreen("portal");
       }
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
