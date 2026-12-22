@@ -207,6 +207,36 @@
       margin-bottom: 14px;
     }
 
+    .draw-info-box {
+      margin: 0 0 12px;
+      padding: 14px;
+      border: 1px solid rgba(0,255,194,.24);
+      border-radius: 18px;
+      background: rgba(15,21,38,.72);
+    }
+    .draw-info-box h3, .draw-settings-title {
+      color: var(--neon-amber);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 9px;
+    }
+    .draw-info-line { color: var(--text-main); font-size: 13px; margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .draw-field {
+      width: 100%; margin: 6px 0 9px; padding: 10px 12px;
+      border-radius: 12px; border: 1px solid rgba(0,255,194,.22);
+      background: rgba(5,10,20,.72); color: var(--text-main);
+      font: 600 13px Manrope, sans-serif; outline: none;
+    }
+    .draw-field:focus { border-color: var(--neon-mint); }
+    .draw-field::placeholder { color: var(--text-muted); }
+    .draw-settings-form { margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+    .draw-field-label { display:block; color:var(--text-muted); font-size:11px; font-weight:700; letter-spacing:.06em; }
+    .draw-toggle { display:flex; align-items:center; gap:9px; color:var(--text-main); font-size:12px; margin:8px 0 10px; }
+    .draw-wish { margin-top: 12px; padding-top: 12px; border-top:1px solid rgba(255,255,255,.1); }
+    .draw-wish-label { color:var(--neon-mint); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+
+
     .glass-panel {
       background: var(--glass-bg);
       backdrop-filter: blur(20px);
@@ -945,6 +975,18 @@
     <div id="shared-actions-panel" class="shared-actions-panel">
       <button id="lobby-invite-btn" class="btn-neon btn-mint" type="button" style="margin-top: 0;">Пригласить друзей</button>
 
+      <div id="draw-info-box" class="draw-info-box" style="display:none;">
+        <h3 id="draw-info-heading">УСЛОВИЯ РОЗЫГРЫША</h3>
+        <div id="draw-info-title" class="draw-info-line"></div>
+        <div id="draw-info-budget" class="draw-info-line"></div>
+        <div id="draw-info-rules" class="draw-info-line"></div>
+        <div id="wish-editor" class="draw-wish" style="display:none;">
+          <div id="wish-editor-label" class="draw-wish-label">МОИ ПОЖЕЛАНИЯ</div>
+          <textarea id="wish-input" class="draw-field" rows="3" maxlength="500" placeholder="Что тебе было бы приятно получить?"></textarea>
+          <button id="wish-save-btn" class="btn-neon btn-glass" type="button">Сохранить пожелание</button>
+        </div>
+      </div>
+
       <div id="lobby-admin-box" class="admin-box" style="display: none;">
         <div class="admin-head">
           <span id="admin-title">АДМИНКА ТЕСТА</span>
@@ -954,6 +996,17 @@
           <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
           <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
           <button id="btn-reset-round" class="btn-admin" type="button">Пересоздать розыгрыш</button>
+        </div>
+        <div id="draw-settings-form" class="draw-settings-form" style="display:none;">
+          <div id="draw-settings-title" class="draw-settings-title">УСЛОВИЯ РОЗЫГРЫША</div>
+          <label class="draw-field-label" for="draw-title-input">Название</label>
+          <input id="draw-title-input" class="draw-field" maxlength="80" placeholder="Тайный Санта" />
+          <label class="draw-field-label" for="draw-budget-input">Бюджет подарка</label>
+          <input id="draw-budget-input" class="draw-field" maxlength="120" placeholder="Например, до 5000 ₽" />
+          <label class="draw-field-label" for="draw-rules-input">Правила и дополнительные условия</label>
+          <textarea id="draw-rules-input" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
+          <label class="draw-toggle"><input id="draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
+          <button id="draw-settings-save" class="btn-neon btn-mint" type="button">Сохранить условия</button>
         </div>
       </div>
     </div>
@@ -1084,6 +1137,10 @@
               <div id="receiver-name" class="target-name">—</div>
               <div id="receiver-handle-wrap" style="min-height: 30px; margin-top: 4px;">
                 <button id="receiver-handle" class="handle-chip" type="button" style="display: none;"></button>
+              </div>
+              <div id="receiver-wish-wrap" class="draw-wish" style="display:none; text-align:left;">
+                <div id="receiver-wish-label" class="draw-wish-label">ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ</div>
+                <div id="receiver-wish-text" class="draw-info-line"></div>
               </div>
             </div>
 
@@ -1313,6 +1370,21 @@
     const elLobbyDrawCost = document.getElementById("lobby-draw-cost");
     const elBtnToggleBypass = document.getElementById("btn-toggle-bypass");
     const elBtnResetPay = document.getElementById("btn-reset-pay");
+    const elDrawInfoBox = document.getElementById("draw-info-box");
+    const elDrawInfoTitle = document.getElementById("draw-info-title");
+    const elDrawInfoBudget = document.getElementById("draw-info-budget");
+    const elDrawInfoRules = document.getElementById("draw-info-rules");
+    const elWishEditor = document.getElementById("wish-editor");
+    const elWishInput = document.getElementById("wish-input");
+    const elWishSave = document.getElementById("wish-save-btn");
+    const elDrawSettingsForm = document.getElementById("draw-settings-form");
+    const elDrawTitleInput = document.getElementById("draw-title-input");
+    const elDrawBudgetInput = document.getElementById("draw-budget-input");
+    const elDrawRulesInput = document.getElementById("draw-rules-input");
+    const elDrawWishesEnabled = document.getElementById("draw-wishes-enabled");
+    const elDrawSettingsSave = document.getElementById("draw-settings-save");
+    const elReceiverWishWrap = document.getElementById("receiver-wish-wrap");
+    const elReceiverWishText = document.getElementById("receiver-wish-text");
 
     const elFlipCard = document.getElementById("flip-card");
     const elFrontBadge = document.getElementById("front-badge");
@@ -1767,6 +1839,21 @@
       }
     }
 
+    function renderDrawInfo(data) {
+      const draw = (data && data.draw) || {};
+      elDrawInfoBox.style.display = "block";
+      elDrawInfoTitle.textContent = draw.title || "Тайный Санта";
+      elDrawInfoBudget.textContent = draw.budget ? (currentLang === "ru" ? "🎁 Бюджет: " : "🎁 Budget: ") + draw.budget : "";
+      elDrawInfoRules.textContent = draw.rules ? (currentLang === "ru" ? "📌 Правила: " : "📌 Rules: ") + draw.rules : "";
+      elWishEditor.style.display = draw.wishes_enabled && data.me && data.me.is_joined && !data.draw_done ? "block" : "none";
+      if (document.activeElement !== elWishInput) elWishInput.value = draw.my_wish || "";
+      elDrawSettingsForm.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
+      if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
+      if (document.activeElement !== elDrawBudgetInput) elDrawBudgetInput.value = draw.budget || "";
+      if (document.activeElement !== elDrawRulesInput) elDrawRulesInput.value = draw.rules || "";
+      elDrawWishesEnabled.checked = draw.wishes_enabled !== false;
+    }
+
     function renderState(data) {
       const isInitialRender = !hasLoadedOnce;
       appState = data;
@@ -1779,6 +1866,7 @@
       elLobbyTarget.textContent = data.target_count == null ? "∞" : String(data.target_count);
       renderGarland(participants.length);
       renderSlots(participants);
+      renderDrawInfo(data);
 
       // Организатор видит лобби, даже если сам не вступал в розыгрыш.
       // Это не добавляет его в список участников.
@@ -1796,6 +1884,8 @@
         } else {
           elReceiverHandle.style.display = "none";
         }
+        elReceiverWishWrap.style.display = data.receiver.wish_text ? "block" : "none";
+        elReceiverWishText.textContent = data.receiver.wish_text || "";
         if (isFlipped) elFlipCard.classList.add("flipped");
         if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       }
@@ -2052,6 +2142,40 @@
         showToast(err.message, true);
       } finally {
         elBtnResetRound.disabled = false;
+      }
+    });
+
+    elDrawSettingsSave.addEventListener("click", async () => {
+      if (!appState || !appState.me || !appState.me.is_organizer) return;
+      elDrawSettingsSave.disabled = true;
+      try {
+        await api("/api/draw/settings", "POST", {
+          init_data: initData,
+          title: elDrawTitleInput.value,
+          budget: elDrawBudgetInput.value,
+          rules: elDrawRulesInput.value,
+          wishes_enabled: elDrawWishesEnabled.checked,
+        });
+        showToast(currentLang === "ru" ? "Условия розыгрыша сохранены" : "Draw rules saved");
+        await loadState({ silent: true });
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        elDrawSettingsSave.disabled = false;
+      }
+    });
+
+    elWishSave.addEventListener("click", async () => {
+      if (!appState || !appState.me || !appState.me.is_joined) return;
+      elWishSave.disabled = true;
+      try {
+        await api("/api/wish", "POST", { init_data: initData, wish_text: elWishInput.value });
+        showToast(currentLang === "ru" ? "Пожелание сохранено" : "Wish saved");
+        await loadState({ silent: true });
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        elWishSave.disabled = false;
       }
     });
 
