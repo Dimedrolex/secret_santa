@@ -218,7 +218,8 @@ async def api_state(
         "draw_done": draw["status"] == "drawn", "participants_count": count,
         "target_count": None, "participants": participants,
         "participants_names": [u["full_name"] for u in users],
-        "draw_stars": stars, "invite_url": invite_url(draw["invite_code"]),
+        # The configured administrator is exempt from the Stars fee.
+        "draw_stars": None if admin_flag else stars, "invite_url": invite_url(draw["invite_code"]),
         "receiver": receiver_obj,
         "me": {
             "id": user_id, "full_name": me_row["full_name"] if me_row else f"Игрок {user_id}",
