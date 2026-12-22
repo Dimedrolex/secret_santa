@@ -1646,26 +1646,31 @@
 
     function renderAdminUI(data) {
       const me = (data && data.me) || {};
-      const show = Boolean(me.is_admin);
-      elLobbyAdminBox.style.display = show ? "block" : "none";
-      if (!show) return;
+      const isAdmin = Boolean(me.is_admin);
+      const isOrganizer = Boolean(me.is_organizer);
+      elLobbyAdminBox.style.display = (isOrganizer || isAdmin) ? "block" : "none";
+      elAdminTitle.textContent = isOrganizer ? "УПРАВЛЕНИЕ РОЗЫГРЫШЕМ" : "АДМИНКА ТЕСТА";
+      elBtnToggleBypass.style.display = isAdmin ? "" : "none";
+      elBtnResetPay.style.display = isAdmin ? "" : "none";
+      elBtnResetRound.style.display = (isAdmin && isOrganizer) ? "" : "none";
+      if (!isOrganizer && !isAdmin) return;
 
-      if (typeof me.test_bypass_active === "boolean") {
+      if (isAdmin && typeof me.test_bypass_active === "boolean") {
         testBypassActive = me.test_bypass_active;
       }
 
       const stars = getServerDrawStars(data);
-      elLobbyDrawCost.textContent = testBypassActive ? t("adminCostTest") : t("adminCostStars", stars);
+      elLobbyDrawCost.textContent = testBypassActive && isAdmin ? t("adminCostTest") : t("adminCostStars", stars);
       elBtnToggleBypass.textContent = testBypassActive ? t("bypassOn") : t("bypassOff");
       elBtnToggleBypass.classList.toggle("on", testBypassActive);
     }
 
     function updateMainButton(data) {
-      const canDraw = Boolean(data && !data.draw_done && data.me && data.me.is_admin && data.me.is_joined);
+      const canDraw = Boolean(data && !data.draw_done && data.me && data.me.is_organizer);
       const enoughUsers = Boolean(data && data.participants_count >= 2);
       const stars = getServerDrawStars(data);
       const label = enoughUsers
-        ? (testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
+        ? (data.me && data.me.is_admin && testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
         : t("drawMinPlayers");
 
       if (tg && tg.MainButton) {
@@ -1694,7 +1699,7 @@
         if (
           appState &&
           appState.me &&
-          appState.me.is_admin &&
+          appState.me.is_organizer &&
           !appState.draw_done &&
           appState.participants_count >= 2 &&
           !isDrawing
@@ -1769,8 +1774,19 @@
       hasLoadedOnce = true;
       elSkeletonErrorBox.style.display = "none";
 
-      // Первый показ — портал. Последующие обновления состояния не должны
-      // менять выбранный пользователем экран (иначе polling выбрасывает из лобби).
+      // Обновляем список и счётчик участников при каждой загрузке состояния.
+      const participants = normalizeParticipants(data);
+      elLobbyNow.textContent = String(data.participants_count || 0);
+      elLobbyTarget.textContent = data.target_count == null ? "∞" : String(data.target_count);
+      renderGarland(participants.length);
+      renderSlots(participants);
+
+      // Организатор видит лобби, даже если сам не вступал в розыгрыш.
+      // Это не добавляет его в список участников.
+      if (isInitialRender) {
+        if (data.draw_done) setActiveScreen(data.receiver ? "draw" : "lobby");
+        else setActiveScreen(data.me && (data.me.is_organizer || data.me.is_joined) ? "lobby" : "portal");
+      }
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
         elReceiverName.textContent = data.receiver.full_name;
@@ -1785,7 +1801,6 @@
         if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       }
 
-      if (isInitialRender) setActiveScreen("portal");
       if (data.draw_done) {
         elPortalHint.textContent = t("drawClosedHint");
       } else if (data.me && data.me.is_joined) {
