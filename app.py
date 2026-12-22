@@ -41,14 +41,18 @@ def invite_url(code: str) -> str:
     return f"{WEBAPP_URL}?startapp={payload}"
 
 
-def parse_draw_code(raw: str) -> str | None:
-    try:
-        params = dict(parse_qsl(raw, keep_blank_values=True))
-        value = params.get("start_param", "")
-        if value.startswith("join_") and len(value) <= 64:
-            return value[5:]
-    except Exception:
-        pass
+def parse_draw_code(raw: str, explicit_start_param: str | None = None) -> str | None:
+    # Telegram may expose start_param in initDataUnsafe even when a client
+    # omits it from the raw initData string. Prefer the explicit WebApp value.
+    value = (explicit_start_param or "").strip()
+    if not value:
+        try:
+            params = dict(parse_qsl(raw, keep_blank_values=True))
+            value = params.get("start_param", "")
+        except Exception:
+            value = ""
+    if value.startswith("join_") and len(value) <= 64:
+        return value[5:]
     return None
 
 
@@ -157,10 +161,13 @@ async def index():
 
 
 @app.get("/api/state")
-async def api_state(x_telegram_init_data: str | None = Header(default=None)):
+async def api_state(
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
     raw = x_telegram_init_data or ""
     user_id = verify_and_get_user_id(raw)
-    code = parse_draw_code(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
     with open_db() as conn:
         draw = get_draw(conn, code)
         if not draw:
@@ -207,10 +214,14 @@ async def api_state(x_telegram_init_data: str | None = Header(default=None)):
 
 
 @app.post("/api/join")
-async def api_join(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
+async def api_join(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
     raw = body.init_data or x_telegram_init_data or ""
     user_id = verify_and_get_user_id(raw)
-    code = parse_draw_code(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
     parsed = dict(parse_qsl(raw, keep_blank_values=True))
     try:
         tg_user = json.loads(parsed.get("user") or "{}")

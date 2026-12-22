@@ -1598,7 +1598,13 @@
         isOnline = false;
         throw new Error(t("noInternetErr"));
       }
-      const headers = { "X-Telegram-Init-Data": initData };
+      const startParam = tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === "string"
+        ? tg.initDataUnsafe.start_param
+        : "";
+      const headers = {
+        "X-Telegram-Init-Data": initData,
+        "X-Telegram-Start-Param": startParam
+      };
       const opts = { method, headers };
       if (body) {
         headers["Content-Type"] = "application/json";
