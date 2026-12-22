@@ -1770,7 +1770,6 @@
     function renderState(data) {
       const isInitialRender = !hasLoadedOnce;
       appState = data;
-      elHeaderOrb.style.display = "none";
       hasLoadedOnce = true;
       elSkeletonErrorBox.style.display = "none";
 
@@ -1785,7 +1784,7 @@
       // Это не добавляет его в список участников.
       if (isInitialRender) {
         if (data.draw_done) setActiveScreen(data.receiver ? "draw" : "lobby");
-        else setActiveScreen(data.me && (data.me.is_organizer || data.me.is_joined) ? "lobby" : "portal");
+        else setActiveScreen("portal");
       }
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
@@ -2034,12 +2033,8 @@
         else setActiveScreen("lobby");
         return;
       }
-      if (appState.me.is_joined) {
-        setActiveScreen("lobby");
-        return;
-      }
+      // Кнопка «Сфера» возвращает на стартовый экран, но не вступает автоматически.
       setActiveScreen("portal");
-      await handleJoin();
     });
 
     elBtnResetRound.addEventListener("click", async () => {
