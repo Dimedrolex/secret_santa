@@ -1676,14 +1676,16 @@
       stopPolling();
     });
 
+    let activeStartParam = tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === "string"
+      ? tg.initDataUnsafe.start_param
+      : "";
+
     async function api(path, method = "GET", body = null) {
       if (!isOnline || !navigator.onLine) {
         isOnline = false;
         throw new Error(t("noInternetErr"));
       }
-      const startParam = tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === "string"
-        ? tg.initDataUnsafe.start_param
-        : "";
+      const startParam = activeStartParam;
       const headers = {
         "X-Telegram-Init-Data": initData,
         "X-Telegram-Start-Param": startParam
@@ -2143,7 +2145,10 @@
       if (!window.confirm(t("resetRoundConfirm"))) return;
       elBtnResetRound.disabled = true;
       try {
-        await api("/api/admin/reset-round", "POST", { init_data: initData });
+        const resetResult = await api("/api/admin/reset-round", "POST", { init_data: initData });
+        if (typeof resetResult.start_param === "string" && resetResult.start_param.startsWith("join_")) {
+          activeStartParam = resetResult.start_param;
+        }
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
         testBypassActive = false;
