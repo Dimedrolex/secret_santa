@@ -1064,6 +1064,7 @@
 
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
         <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
+        <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
       </div>
     </section>
 
@@ -1905,6 +1906,7 @@
           ? t("portalCountHint", data.participants_count)
           : t("portalFirstHint");
       }
+      document.getElementById("view-result-btn").style.display = data.draw_done && data.receiver ? "block" : "none";
       updateMainButton(data);
       renderAdminUI(data);
     }
@@ -2308,6 +2310,13 @@
 
     elLobbyInvite.addEventListener("click", shareInviteLink);
     elShareInvite.addEventListener("click", shareInviteLink);
+
+    document.getElementById("view-result-btn").addEventListener("click", () => {
+      if (appState && appState.draw_done && appState.receiver) {
+        setActiveScreen("draw");
+        if (tg && tg.HapticFeedback) haptic("select");
+      }
+    });
 
     document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
       // Возвращаемся к лобби, не меняя сохранённый результат жеребьёвки.
