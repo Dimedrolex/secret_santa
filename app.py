@@ -446,9 +446,10 @@ async def api_draw(
                 raise HTTPException(status_code=402, detail=f"Не оплачен запуск жеребьёвки ({required} ★)")
             random.shuffle(ids)
             pairs = [(int(draw["id"]), ids[i], ids[(i + 1) % len(ids)]) for i in range(len(ids))]
-            conn.executemany(
-                "INSERT INTO draw_pairs (draw_id, giver_id, receiver_id) VALUES (%s, %s, %s)", pairs
-            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "INSERT INTO draw_pairs (draw_id, giver_id, receiver_id) VALUES (%s, %s, %s)", pairs
+                )
             conn.execute(
                 "UPDATE draws SET status = 'drawn', drawn_at = now() WHERE id = %s AND status = 'open'",
                 (draw["id"],),
