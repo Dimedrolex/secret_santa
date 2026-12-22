@@ -372,18 +372,20 @@ async def api_reset_round(
             cur = conn.execute(
                 """INSERT INTO draws
                    (organizer_user_id, title, invite_code, status, organizer_participates, budget, rules, wishes_enabled)
-                   VALUES (%s, %s, %s, 'open', %s, %s, %s, %s) RETURNING id""",
+                   VALUES (%s, %s, %s, 'open', %s, %s, %s, %s) RETURNING id, invite_code""",
                 (
                     user_id, old["title"], secrets.token_urlsafe(8), old["organizer_participates"],
                     old.get("budget") or "", old.get("rules") or "", bool(old.get("wishes_enabled", True)),
                 ),
             )
-            new_id = cur.fetchone()["id"]
+            created = cur.fetchone()
+            new_id = created["id"]
+            new_start_param = f"join_{created['invite_code']}"
             conn.commit()
         except Exception:
             conn.rollback()
             raise
-    return {"ok": True, "round_id": str(new_id)}
+    return {"ok": True, "round_id": str(new_id), "start_param": new_start_param}
 
 
 @app.post("/api/draw")
