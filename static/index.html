@@ -1139,6 +1139,9 @@
           </div>
         </div>
       </div>
+      <div style="display:flex; justify-content:center; margin: 14px 0 24px;">
+        <button id="draw-back-menu-btn" class="btn-neon btn-glass" type="button">В меню</button>
+      </div>
     </section>
 
     <div id="status-toast" class="status-toast"></div>
@@ -1443,6 +1446,7 @@
       elBackCaption.textContent = t("backCaption");
       elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
       elShareInvite.textContent = t("shareInvite");
+      document.getElementById("draw-back-menu-btn").textContent = currentLang === "ru" ? "В меню" : "Back to menu";
     }
 
     function setLanguage(lang) {
@@ -2304,6 +2308,12 @@
 
     elLobbyInvite.addEventListener("click", shareInviteLink);
     elShareInvite.addEventListener("click", shareInviteLink);
+
+    document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
+      // Возвращаемся к лобби, не меняя сохранённый результат жеребьёвки.
+      setActiveScreen("lobby");
+      if (tg && tg.HapticFeedback) haptic("select");
+    });
 
     elReceiverHandle.addEventListener("click", async () => {
       const handle = elReceiverHandle.dataset.handle;
