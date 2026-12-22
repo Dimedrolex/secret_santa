@@ -1652,7 +1652,7 @@
       elAdminTitle.textContent = isOrganizer ? "УПРАВЛЕНИЕ РОЗЫГРЫШЕМ" : "АДМИНКА ТЕСТА";
       elBtnToggleBypass.style.display = isAdmin ? "" : "none";
       elBtnResetPay.style.display = isAdmin ? "" : "none";
-      elBtnResetRound.style.display = isAdmin ? "" : "none";
+      elBtnResetRound.style.display = (isAdmin && isOrganizer) ? "" : "none";
       if (!isOrganizer && !isAdmin) return;
 
       if (isAdmin && typeof me.test_bypass_active === "boolean") {
@@ -1670,7 +1670,7 @@
       const enoughUsers = Boolean(data && data.participants_count >= 2);
       const stars = getServerDrawStars(data);
       const label = enoughUsers
-        ? (testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
+        ? (data.me && data.me.is_admin && testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
         : t("drawMinPlayers");
 
       if (tg && tg.MainButton) {
@@ -1801,7 +1801,6 @@
         if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       }
 
-      if (isInitialRender) setActiveScreen("portal");
       if (data.draw_done) {
         elPortalHint.textContent = t("drawClosedHint");
       } else if (data.me && data.me.is_joined) {
