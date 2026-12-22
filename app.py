@@ -88,6 +88,17 @@ class ActionPayload(BaseModel):
     init_data: str | None = None
 
 
+class DrawSettingsPayload(ActionPayload):
+    title: str = ""
+    budget: str = ""
+    rules: str = ""
+    wishes_enabled: bool = True
+
+
+class WishPayload(ActionPayload):
+    wish_text: str = ""
+
+
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 bot_router = Router(name="bot_commands")
@@ -173,7 +184,7 @@ async def api_state(
         if not draw:
             raise HTTPException(status_code=404, detail="Розыгрыш не найден")
         users = conn.execute(
-            """SELECT user_id, full_name, username FROM draw_participants
+            """SELECT user_id, full_name, username, wish_text FROM draw_participants
                WHERE draw_id = %s ORDER BY joined_at ASC, user_id ASC""", (draw["id"],)
         ).fetchall()
         me_row = next((u for u in users if int(u["user_id"]) == user_id), None)
@@ -187,7 +198,14 @@ async def api_state(
                 (draw["id"], user_id),
             ).fetchone()
             if rec:
-                receiver_obj = {"id": rec["user_id"], "full_name": rec["full_name"], "username": rec["username"]}
+                wish = conn.execute(
+                    "SELECT wish_text FROM draw_participants WHERE draw_id = %s AND user_id = %s",
+                    (draw["id"], rec["user_id"]),
+                ).fetchone()
+                receiver_obj = {
+                    "id": rec["user_id"], "full_name": rec["full_name"],
+                    "username": rec["username"], "wish_text": wish["wish_text"] if wish else None,
+                }
         count = len(users)
         stars = calc_draw_stars(count)
         admin_flag = is_admin_user(user_id)
@@ -209,7 +227,12 @@ async def api_state(
             "is_organizer": organizer_flag, "has_unused_draw_payment": paid,
             "test_bypass_active": bypass,
         },
-        "draw": {"id": int(draw["id"]), "title": draw["title"], "status": draw["status"]},
+        "draw": {
+            "id": int(draw["id"]), "title": draw["title"], "status": draw["status"],
+            "budget": draw.get("budget") or "", "rules": draw.get("rules") or "",
+            "wishes_enabled": bool(draw.get("wishes_enabled", True)),
+            "my_wish": me_row.get("wish_text") if me_row else "",
+        },
     }
 
 
@@ -259,6 +282,76 @@ async def api_join(
     return {"ok": True}
 
 
+@app.post("/api/draw/settings")
+async def api_update_draw_settings(
+    body: DrawSettingsPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+    code = parse_draw_code(body.init_data or x_telegram_init_data or "", x_telegram_start_param)
+    title = body.title.strip()
+    budget = body.budget.strip()
+    rules = body.rules.strip()
+    if not title or len(title) > 80:
+        raise HTTPException(status_code=400, detail="Название: от 1 до 80 символов")
+    if len(budget) > 120 or len(rules) > 1200:
+        raise HTTPException(status_code=400, detail="Слишком длинные условия розыгрыша")
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN")
+            draw = get_draw(conn, code)
+            if not draw or int(draw["organizer_user_id"]) != user_id:
+                raise HTTPException(status_code=403, detail="Изменять условия может только организатор")
+            if draw["status"] != "open":
+                raise HTTPException(status_code=409, detail="После жеребьёвки условия нельзя менять")
+            conn.execute(
+                """UPDATE draws SET title = %s, budget = %s, rules = %s, wishes_enabled = %s
+                   WHERE id = %s""",
+                (title, budget, rules, body.wishes_enabled, draw["id"]),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    return {"ok": True}
+
+
+@app.post("/api/wish")
+async def api_save_wish(
+    body: WishPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+    code = parse_draw_code(body.init_data or x_telegram_init_data or "", x_telegram_start_param)
+    wish_text = body.wish_text.strip()
+    if len(wish_text) > 500:
+        raise HTTPException(status_code=400, detail="Пожелание не должно превышать 500 символов")
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN")
+            draw = get_draw(conn, code)
+            if not draw:
+                raise HTTPException(status_code=404, detail="Розыгрыш не найден")
+            if draw["status"] != "open":
+                raise HTTPException(status_code=409, detail="После жеребьёвки пожелание нельзя менять")
+            if not draw.get("wishes_enabled", True):
+                raise HTTPException(status_code=403, detail="Организатор отключил пожелания")
+            cur = conn.execute(
+                """UPDATE draw_participants SET wish_text = %s
+                   WHERE draw_id = %s AND user_id = %s""",
+                (wish_text or None, draw["id"], user_id),
+            )
+            if cur.rowcount != 1:
+                raise HTTPException(status_code=403, detail="Сначала войди в розыгрыш")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    return {"ok": True, "wish_text": wish_text}
+
+
 @app.post("/api/admin/reset-round")
 async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
     user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
@@ -271,9 +364,13 @@ async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None 
             if not old or int(old["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Только организатор может пересоздать розыгрыш")
             cur = conn.execute(
-                """INSERT INTO draws (organizer_user_id, title, invite_code, status, organizer_participates)
-                   VALUES (%s, %s, %s, 'open', %s) RETURNING id""",
-                (user_id, old["title"], secrets.token_urlsafe(8), old["organizer_participates"]),
+                """INSERT INTO draws
+                   (organizer_user_id, title, invite_code, status, organizer_participates, budget, rules, wishes_enabled)
+                   VALUES (%s, %s, %s, 'open', %s, %s, %s, %s) RETURNING id""",
+                (
+                    user_id, old["title"], secrets.token_urlsafe(8), old["organizer_participates"],
+                    old.get("budget") or "", old.get("rules") or "", bool(old.get("wishes_enabled", True)),
+                ),
             )
             new_id = cur.fetchone()["id"]
             conn.commit()
