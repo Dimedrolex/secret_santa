@@ -183,8 +183,8 @@ async def index():
               if (document.scripts[j].src === r) {{ return; }}
           }}
           k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,
-          k.src=r+'?id='+i,a.parentNode.insertBefore(k,a)
-      }})(window, document,'script','https://mc.yandex.ru/metrika/tag.js', '{metrika_id}', null, null);
+          k.src=r,a.parentNode.insertBefore(k,a)
+      }})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id={metrika_id}', 'ym');
 
       ym({metrika_id}, 'init', {{
           ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer",
