@@ -353,14 +353,20 @@ async def api_save_wish(
 
 
 @app.post("/api/admin/reset-round")
-async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def api_reset_round(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
+    code = parse_draw_code(raw, x_telegram_start_param)
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            old = get_draw(conn)
+            old = get_draw(conn, code)
             if not old or int(old["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Только организатор может пересоздать розыгрыш")
             cur = conn.execute(
@@ -381,12 +387,18 @@ async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None 
 
 
 @app.post("/api/draw")
-async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def api_draw(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn)
+            draw = get_draw(conn, code)
             if not draw or int(draw["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Запускать жеребьёвку может только организатор")
             if draw["status"] != "open":
