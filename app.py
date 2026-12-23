@@ -199,6 +199,54 @@ async def index():
     return HTMLResponse(content=html)
 
 
+@app.post("/api/draws")
+async def api_create_draw(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    parsed = dict(parse_qsl(raw, keep_blank_values=True))
+    try:
+        tg_user = json.loads(parsed.get("user") or "{}")
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="Некорректные данные Telegram")
+    first = str(tg_user.get("first_name") or "").strip()
+    last = str(tg_user.get("last_name") or "").strip()
+    username_raw = tg_user.get("username")
+    username = username_raw.strip() if isinstance(username_raw, str) and username_raw.strip() else None
+    full_name = (f"{first} {last}".strip() or username or f"User {user_id}")[:64]
+    invite_code = secrets.token_urlsafe(8)
+
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN")
+            created = conn.execute(
+                """INSERT INTO draws
+                   (organizer_user_id, title, invite_code, status, organizer_participates, budget, rules, wishes_enabled)
+                   VALUES (%s, %s, %s, 'open', TRUE, '', '', TRUE)
+                   RETURNING id, invite_code""",
+                (user_id, "Тайный Санта", invite_code),
+            ).fetchone()
+            conn.execute(
+                """INSERT INTO draw_participants (draw_id, user_id, full_name, username)
+                   VALUES (%s, %s, %s, %s)
+                   ON CONFLICT (draw_id, user_id) DO NOTHING""",
+                (created["id"], user_id, full_name, username),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+
+    return {
+        "ok": True,
+        "round_id": str(created["id"]),
+        "start_param": f"join_{created['invite_code']}",
+        "invite_url": invite_url(created["invite_code"]),
+    }
+
+
 @app.get("/api/state")
 async def api_state(
     x_telegram_init_data: str | None = Header(default=None),
