@@ -1913,7 +1913,7 @@
       if (data.draw_done) {
         setActiveScreen(data.receiver ? "draw" : "lobby");
       } else if (isInitialRender) {
-        setActiveScreen("portal");
+        setActiveScreen(data.me && data.me.is_joined ? "lobby" : "portal");
       }
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
@@ -2034,7 +2034,6 @@
             hasLoadedOnce = false;
             setActiveScreen("skeleton");
             await loadState();
-            if (appState) setActiveScreen(appState.draw_done && appState.receiver ? "draw" : "lobby");
           });
           elMyDrawsList.appendChild(button);
         });
@@ -2265,6 +2264,7 @@
     async function createDraw() {
       if (!initData || elCreateDraw.disabled) return;
       elCreateDraw.disabled = true;
+      elCreateDrawFromList.disabled = true;
       showToast("");
       try {
         const created = await api("/api/draws", "POST", { init_data: initData });
@@ -2281,6 +2281,7 @@
         showToast(err.message, true);
       } finally {
         elCreateDraw.disabled = false;
+        elCreateDrawFromList.disabled = false;
       }
     }
 
