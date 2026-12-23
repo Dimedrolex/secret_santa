@@ -1084,6 +1084,7 @@
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
         <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
         <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
+        <button id="back-to-draws-btn" class="btn-neon btn-glass" type="button" style="margin-top:8px;">Мои розыгрыши</button>
       </div>
     </section>
 
@@ -1444,6 +1445,7 @@
       document.getElementById("my-draws-heading").textContent = currentLang === "ru" ? "МОИ РОЗЫГРЫШИ" : "MY DRAWS";
       document.getElementById("my-draws-sub").textContent = currentLang === "ru" ? "Выбери, каким розыгрышем управлять." : "Choose which draw to manage.";
       elCreateDrawFromList.textContent = t("createDraw");
+      document.getElementById("back-to-draws-btn").textContent = currentLang === "ru" ? "Мои розыгрыши" : "My draws";
       elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных розыгрышей." : "You have not created any draws yet.";
 
       elGarlandCap.textContent = t("garlandCap");
@@ -2031,6 +2033,7 @@
             hasLoadedOnce = false;
             setActiveScreen("skeleton");
             await loadState();
+            if (appState) setActiveScreen(appState.draw_done && appState.receiver ? "draw" : "lobby");
           });
           elMyDrawsList.appendChild(button);
         });
@@ -2420,6 +2423,8 @@
         if (tg && tg.HapticFeedback) haptic("select");
       }
     });
+
+    document.getElementById("back-to-draws-btn").addEventListener("click", () => loadMyDraws());
 
     document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
       // Возвращаемся к лобби, не меняя сохранённый результат жеребьёвки.
