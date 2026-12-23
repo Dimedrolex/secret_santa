@@ -192,6 +192,13 @@
       box-shadow: inset 0 0 0 1px rgba(0, 255, 194, 0.4);
     }
 
+
+    .my-draws-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .my-draw-item { width: 100%; text-align: left; padding: 15px; border-radius: 16px; border: 1px solid rgba(0,255,194,.24); background: rgba(7,11,22,.62); color: var(--text-main); cursor: pointer; }
+    .my-draw-item:active { transform: scale(.985); }
+    .my-draw-name { display:block; font-size:14px; font-weight:800; overflow-wrap:anywhere; }
+    .my-draw-meta { display:block; margin-top:5px; font-size:11px; color:var(--text-muted); }
+
     .shared-actions-panel {
       margin-bottom: 14px;
     }
@@ -1043,6 +1050,17 @@
       </div>
     </section>
 
+
+    <section id="screen-draws" class="screen">
+      <div class="glass-panel">
+        <h2 class="portal-heading" id="my-draws-heading">МОИ РОЗЫГРЫШИ</h2>
+        <p class="portal-sub" id="my-draws-sub" style="margin: 0 auto 12px;">Выбери, каким розыгрышем управлять.</p>
+        <div id="my-draws-list" class="my-draws-list"></div>
+        <div id="my-draws-empty" class="lobby-note" style="display:none; margin-top:16px;">Пока нет созданных розыгрышей.</div>
+        <button id="create-draw-from-list" class="btn-neon btn-mint" type="button">Создать розыгрыш</button>
+      </div>
+    </section>
+
     <section id="screen-lobby" class="screen">
       <div class="glass-panel">
         <div class="garland-header">
@@ -1327,6 +1345,7 @@
     const screens = {
       skeleton: document.getElementById("screen-skeleton"),
       portal: document.getElementById("screen-portal"),
+      draws: document.getElementById("screen-draws"),
       lobby: document.getElementById("screen-lobby"),
       draw: document.getElementById("screen-draw"),
     };
@@ -1347,6 +1366,9 @@
     const elPortalOrbLabel = document.getElementById("portal-orb-label");
     const elPortalHint = document.getElementById("portal-count-hint");
     const elCreateDraw = document.getElementById("create-draw-btn");
+    const elMyDrawsList = document.getElementById("my-draws-list");
+    const elMyDrawsEmpty = document.getElementById("my-draws-empty");
+    const elCreateDrawFromList = document.getElementById("create-draw-from-list");
 
     const elGarlandCap = document.getElementById("garland-cap");
     const elSlotsCap = document.getElementById("slots-cap");
@@ -1419,6 +1441,10 @@
       elPortalOrbLabel.textContent = t("portalOrb");
       elPortalHint.textContent = t("portalDefaultHint");
       elCreateDraw.textContent = t("createDraw");
+      document.getElementById("my-draws-heading").textContent = currentLang === "ru" ? "МОИ РОЗЫГРЫШИ" : "MY DRAWS";
+      document.getElementById("my-draws-sub").textContent = currentLang === "ru" ? "Выбери, каким розыгрышем управлять." : "Choose which draw to manage.";
+      elCreateDrawFromList.textContent = t("createDraw");
+      elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных розыгрышей." : "You have not created any draws yet.";
 
       elGarlandCap.textContent = t("garlandCap");
       elSlotsCap.textContent = t("slotsCap");
@@ -1976,6 +2002,53 @@
       }
     }
 
+
+    async function loadMyDraws() {
+      stopPolling();
+      try {
+        const result = await api("/api/my-draws");
+        elMyDrawsList.replaceChildren();
+        const draws = Array.isArray(result.draws) ? result.draws : [];
+        elMyDrawsEmpty.style.display = draws.length ? "none" : "block";
+        draws.forEach((draw) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "my-draw-item";
+          const name = document.createElement("span");
+          name.className = "my-draw-name";
+          name.textContent = draw.title || (currentLang === "ru" ? "Тайный Санта" : "Secret Santa");
+          const meta = document.createElement("span");
+          meta.className = "my-draw-meta";
+          const status = draw.status === "drawn"
+            ? (currentLang === "ru" ? "Жеребьёвка проведена" : "Draw completed")
+            : (currentLang === "ru" ? "Сбор участников" : "Collecting participants");
+          meta.textContent = status + " · " + draw.participants_count + (currentLang === "ru" ? " участников" : " participants");
+          button.append(name, meta);
+          button.addEventListener("click", async () => {
+            activeStartParam = draw.start_param;
+            isFlipped = false;
+            elFlipCard.classList.remove("flipped");
+            hasLoadedOnce = false;
+            setActiveScreen("skeleton");
+            await loadState();
+          });
+          elMyDrawsList.appendChild(button);
+        });
+        setActiveScreen("draws");
+      } catch (err) {
+        showToast(err.message, true);
+        setActiveScreen("draws");
+      }
+    }
+
+    async function bootApp() {
+      if (activeStartParam && activeStartParam.startsWith("join_")) {
+        await loadState();
+      } else {
+        await loadMyDraws();
+      }
+    }
+
     elRetryLoadBtn.addEventListener("click", () => {
       elSkeletonErrorBox.style.display = "none";
       showToast("");
@@ -2185,7 +2258,7 @@
     elFallbackJoin.addEventListener("click", handleJoin);
     elFallbackDraw.addEventListener("click", handleDraw);
 
-    elCreateDraw.addEventListener("click", async () => {
+    async function createDraw() {
       if (!initData || elCreateDraw.disabled) return;
       elCreateDraw.disabled = true;
       showToast("");
@@ -2197,16 +2270,18 @@
         activeStartParam = created.start_param;
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
-        await loadState({ silent: true });
-        setActiveScreen("lobby");
-        showToast(currentLang === "ru" ? "Твой розыгрыш создан. Настрой условия и пригласи друзей." : "Your draw is ready. Set the rules and invite friends.");
+        showToast(currentLang === "ru" ? "Розыгрыш создан" : "Draw created");
+        await loadMyDraws();
         haptic("notify", "success");
       } catch (err) {
         showToast(err.message, true);
       } finally {
         elCreateDraw.disabled = false;
       }
-    });
+    }
+
+    elCreateDraw.addEventListener("click", createDraw);
+    elCreateDrawFromList.addEventListener("click", createDraw);
 
     function revealCard() {
       if (isFlipped) return;
@@ -2385,7 +2460,7 @@
     });
 
     applyStaticTranslations();
-    loadState();
+    bootApp();
   </script>
 </body>
 </html>
