@@ -104,7 +104,8 @@ def has_unused_draw_payment(conn, user_id: int, draw_id: int, required_stars: in
 
 
 def consume_draw_payment_in_tx(conn, user_id: int, draw_id: int, required_stars: int) -> bool:
-    if has_test_bypass(conn, user_id, draw_id):
+    # The configured app administrator can run draws without purchasing Stars.
+    if is_admin_user(user_id) or has_test_bypass(conn, user_id, draw_id):
         return True
     row = conn.execute(
         """SELECT id FROM star_payments WHERE draw_id = %s AND user_id = %s
@@ -228,17 +229,37 @@ class ToggleRequest(BaseModel):
     enabled: bool = True
 
 
-def _get_current_draw(conn):
+def _get_current_draw(conn, code: str | None = None):
+    if code:
+        return conn.execute(
+            "SELECT * FROM draws WHERE invite_code = %s AND status <> 'cancelled'", (code,)
+        ).fetchone()
     return conn.execute(
         "SELECT * FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
     ).fetchone()
 
 
+def _parse_draw_code(raw: str, explicit_start_param: str | None = None) -> str | None:
+    value = (explicit_start_param or "").strip()
+    if not value:
+        try:
+            value = dict(parse_qsl(raw, keep_blank_values=True)).get("start_param", "")
+        except Exception:
+            value = ""
+    return value[5:] if value.startswith("join_") and len(value) <= 64 else None
+
+
 @api_router.post("/api/draw/invoice")
-async def create_draw_invoice(body: InvoiceRequest, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def create_draw_invoice(
+    body: InvoiceRequest,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = _parse_draw_code(raw, x_telegram_start_param)
     with open_db() as conn:
-        draw = _get_current_draw(conn)
+        draw = _get_current_draw(conn, code)
         if not draw or int(draw["organizer_user_id"]) != user_id:
             raise HTTPException(status_code=403, detail="Оплатить запуск может только организатор")
         if draw["status"] != "open":
@@ -249,7 +270,8 @@ async def create_draw_invoice(body: InvoiceRequest, x_telegram_init_data: str | 
         if count < 2:
             raise HTTPException(status_code=400, detail="Нужно минимум 2 участника")
         stars = calc_draw_stars(count)
-        bypass = has_test_bypass(conn, user_id, int(draw["id"]))
+        # Admin access is always free; test bypass remains available for other admins/testers.
+        bypass = is_admin_user(user_id) or has_test_bypass(conn, user_id, int(draw["id"]))
         if bypass or has_unused_draw_payment(conn, user_id, int(draw["id"]), stars):
             return {"already_paid": True, "test_bypass_active": bypass, "stars": stars, "players_count": count, "invoice_link": None}
     if _shared_bot is None:
@@ -265,26 +287,42 @@ async def create_draw_invoice(body: InvoiceRequest, x_telegram_init_data: str | 
 
 
 @api_router.post("/api/admin/toggle-test-pay")
-async def toggle_test_pay(body: ToggleRequest, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def toggle_test_pay(
+    body: ToggleRequest,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = _parse_draw_code(raw, x_telegram_start_param)
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
     with open_db() as conn:
-        draw = _get_current_draw(conn)
+        draw = _get_current_draw(conn, code)
         if not draw:
             raise HTTPException(status_code=404, detail="Розыгрыш не найден")
+        if int(draw["organizer_user_id"]) != user_id:
+            raise HTTPException(status_code=403, detail="Только организатор может менять тестовый режим")
         set_test_bypass(user_id, int(draw["id"]), bool(body.enabled))
     return {"ok": True, "test_bypass_active": bool(body.enabled)}
 
 
 @api_router.post("/api/admin/reset-test-user")
-async def reset_test_user(body: InvoiceRequest, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def reset_test_user(
+    body: InvoiceRequest,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = _parse_draw_code(raw, x_telegram_start_param)
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
     with open_db() as conn:
-        draw = _get_current_draw(conn)
+        draw = _get_current_draw(conn, code)
         if draw:
+            if int(draw["organizer_user_id"]) != user_id:
+                raise HTTPException(status_code=403, detail="Только организатор может сбросить тестовый режим")
             set_test_bypass(user_id, int(draw["id"]), False)
     return {"ok": True, "test_bypass_active": False}
 

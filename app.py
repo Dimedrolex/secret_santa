@@ -11,7 +11,7 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -168,7 +168,35 @@ if STATIC_DIR.is_dir():
 async def index():
     if not INDEX_FILE.is_file():
         raise HTTPException(status_code=500, detail="static/index.html не найден")
-    return FileResponse(str(INDEX_FILE))
+
+    html = INDEX_FILE.read_text(encoding="utf-8")
+    metrika_id = os.environ.get("YANDEX_METRIKA_ID", "").strip()
+    metrika_script = ""
+    if metrika_id.isdigit():
+        metrika_script = f"""
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+      (function(m,e,t,r,i,k,a){{
+          m[i]=m[i]||function(){{(m[i].a=m[i].a||[]).push(arguments)}};
+          m[i].l=1*new Date();
+          for (var j = 0; j < document.scripts.length; j++) {{
+              if (document.scripts[j].src === r) {{ return; }}
+          }}
+          k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,
+          k.src=r,a.parentNode.insertBefore(k,a)
+      }})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id={metrika_id}', 'ym');
+
+      ym({metrika_id}, 'init', {{
+          ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer",
+          referrer: document.referrer, url: location.href,
+          accurateTrackBounce:true, trackLinks:true
+      }});
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/{metrika_id}"
+      style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+  <!-- /Yandex.Metrika counter -->"""
+    html = html.replace("<!-- YANDEX_METRIKA -->", metrika_script)
+    return HTMLResponse(content=html)
 
 
 @app.get("/api/state")
@@ -218,7 +246,8 @@ async def api_state(
         "draw_done": draw["status"] == "drawn", "participants_count": count,
         "target_count": None, "participants": participants,
         "participants_names": [u["full_name"] for u in users],
-        "draw_stars": stars, "invite_url": invite_url(draw["invite_code"]),
+        # The configured administrator is exempt from the Stars fee.
+        "draw_stars": None if admin_flag else stars, "invite_url": invite_url(draw["invite_code"]),
         "receiver": receiver_obj,
         "me": {
             "id": user_id, "full_name": me_row["full_name"] if me_row else f"Игрок {user_id}",
@@ -353,40 +382,54 @@ async def api_save_wish(
 
 
 @app.post("/api/admin/reset-round")
-async def api_reset_round(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def api_reset_round(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
+    code = parse_draw_code(raw, x_telegram_start_param)
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            old = get_draw(conn)
+            old = get_draw(conn, code)
             if not old or int(old["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Только организатор может пересоздать розыгрыш")
             cur = conn.execute(
                 """INSERT INTO draws
                    (organizer_user_id, title, invite_code, status, organizer_participates, budget, rules, wishes_enabled)
-                   VALUES (%s, %s, %s, 'open', %s, %s, %s, %s) RETURNING id""",
+                   VALUES (%s, %s, %s, 'open', %s, %s, %s, %s) RETURNING id, invite_code""",
                 (
                     user_id, old["title"], secrets.token_urlsafe(8), old["organizer_participates"],
                     old.get("budget") or "", old.get("rules") or "", bool(old.get("wishes_enabled", True)),
                 ),
             )
-            new_id = cur.fetchone()["id"]
+            created = cur.fetchone()
+            new_id = created["id"]
+            new_start_param = f"join_{created['invite_code']}"
             conn.commit()
         except Exception:
             conn.rollback()
             raise
-    return {"ok": True, "round_id": str(new_id)}
+    return {"ok": True, "round_id": str(new_id), "start_param": new_start_param}
 
 
 @app.post("/api/draw")
-async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Header(default=None)):
-    user_id = verify_and_get_user_id(body.init_data or x_telegram_init_data or "")
+async def api_draw(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn)
+            draw = get_draw(conn, code)
             if not draw or int(draw["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Запускать жеребьёвку может только организатор")
             if draw["status"] != "open":
@@ -403,9 +446,10 @@ async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Heade
                 raise HTTPException(status_code=402, detail=f"Не оплачен запуск жеребьёвки ({required} ★)")
             random.shuffle(ids)
             pairs = [(int(draw["id"]), ids[i], ids[(i + 1) % len(ids)]) for i in range(len(ids))]
-            conn.executemany(
-                "INSERT INTO draw_pairs (draw_id, giver_id, receiver_id) VALUES (%s, %s, %s)", pairs
-            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "INSERT INTO draw_pairs (draw_id, giver_id, receiver_id) VALUES (%s, %s, %s)", pairs
+                )
             conn.execute(
                 "UPDATE draws SET status = 'drawn', drawn_at = now() WHERE id = %s AND status = 'open'",
                 (draw["id"],),

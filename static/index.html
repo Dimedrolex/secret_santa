@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- YANDEX_METRIKA -->
   <style>
     :root {
       --bg-space: #0B0F19;
@@ -152,18 +153,6 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       filter: drop-shadow(0 0 18px rgba(0, 255, 194, 0.18));
-    }
-
-    .header-orb {
-      border: 1px solid rgba(0, 255, 194, 0.32);
-      background: rgba(0, 255, 194, 0.09);
-      color: var(--neon-mint);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font: 700 11px "Space Grotesk", sans-serif;
-      letter-spacing: .1em;
-      cursor: pointer;
-      box-shadow: 0 0 18px rgba(0,255,194,.12);
     }
 
     .admin-btns .btn-admin:last-child {
@@ -965,7 +954,6 @@
   <div class="app-shell">
     <header class="hero-header">
       <h1 class="hero-title">SECRET SANTA</h1>
-      <button id="header-orb" class="header-orb" type="button">✦ СФЕРА</button>
       <div class="lang-switch" role="group" aria-label="Language switch">
         <button id="lang-btn-ru" class="lang-btn active" type="button">RU</button>
         <button id="lang-btn-en" class="lang-btn" type="button">EN</button>
@@ -1076,6 +1064,7 @@
 
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
         <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
+        <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
       </div>
     </section>
 
@@ -1150,6 +1139,9 @@
             </div>
           </div>
         </div>
+      </div>
+      <div style="display:flex; justify-content:center; margin: 14px 0 24px;">
+        <button id="draw-back-menu-btn" class="btn-neon btn-glass" type="button">В меню</button>
       </div>
     </section>
 
@@ -1339,7 +1331,6 @@
     const elLangBtnRu = document.getElementById("lang-btn-ru");
     const elLangBtnEn = document.getElementById("lang-btn-en");
     const elSharedPanel = document.getElementById("shared-actions-panel");
-    const elHeaderOrb = document.getElementById("header-orb");
     const elBtnResetRound = document.getElementById("btn-reset-round");
 
     const elSkeletonErrorBox = document.getElementById("skeleton-error-box");
@@ -1434,7 +1425,6 @@
       elAdminTitle.textContent = t("adminTitle");
       elBtnResetPay.textContent = t("resetPay");
       elBtnResetRound.textContent = t("resetRound");
-      elHeaderOrb.textContent = currentLang === "ru" ? "✦ СФЕРА" : "✦ PORTAL";
       document.getElementById("draw-info-heading").textContent = currentLang === "ru" ? "УСЛОВИЯ РОЗЫГРЫША" : "DRAW RULES";
       document.getElementById("wish-editor-label").textContent = currentLang === "ru" ? "МОИ ПОЖЕЛАНИЯ" : "MY WISH";
       document.getElementById("wish-input").placeholder = currentLang === "ru" ? "Что тебе было бы приятно получить?" : "What would you like to receive?";
@@ -1457,6 +1447,7 @@
       elBackCaption.textContent = t("backCaption");
       elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
       elShareInvite.textContent = t("shareInvite");
+      document.getElementById("draw-back-menu-btn").textContent = currentLang === "ru" ? "В меню" : "Back to menu";
     }
 
     function setLanguage(lang) {
@@ -1676,14 +1667,16 @@
       stopPolling();
     });
 
+    let activeStartParam = tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === "string"
+      ? tg.initDataUnsafe.start_param
+      : "";
+
     async function api(path, method = "GET", body = null) {
       if (!isOnline || !navigator.onLine) {
         isOnline = false;
         throw new Error(t("noInternetErr"));
       }
-      const startParam = tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === "string"
-        ? tg.initDataUnsafe.start_param
-        : "";
+      const startParam = activeStartParam;
       const headers = {
         "X-Telegram-Init-Data": initData,
         "X-Telegram-Start-Param": startParam
@@ -1881,9 +1874,12 @@
 
       // Организатор видит лобби, даже если сам не вступал в розыгрыш.
       // Это не добавляет его в список участников.
-      if (isInitialRender) {
-        if (data.draw_done) setActiveScreen(data.receiver ? "draw" : "lobby");
-        else setActiveScreen("portal");
+      // После успешной жеребьёвки сразу показываем результат, в том числе
+      // когда состояние обновилось без перезагрузки страницы.
+      if (data.draw_done) {
+        setActiveScreen(data.receiver ? "draw" : "lobby");
+      } else if (isInitialRender) {
+        setActiveScreen("portal");
       }
       if (data.draw_done) stopPolling();
       if (data.draw_done && data.receiver) {
@@ -1910,6 +1906,7 @@
           ? t("portalCountHint", data.participants_count)
           : t("portalFirstHint");
       }
+      document.getElementById("view-result-btn").style.display = data.draw_done && data.receiver ? "block" : "none";
       updateMainButton(data);
       renderAdminUI(data);
     }
@@ -2124,26 +2121,15 @@
       }
     });
 
-    elHeaderOrb.addEventListener("click", async () => {
-      if (!appState || !appState.me) {
-        await loadState();
-        return;
-      }
-      if (appState.draw_done) {
-        if (appState.receiver) setActiveScreen("draw");
-        else setActiveScreen("lobby");
-        return;
-      }
-      // Кнопка «Сфера» возвращает на стартовый экран, но не вступает автоматически.
-      setActiveScreen("portal");
-    });
-
     elBtnResetRound.addEventListener("click", async () => {
       if (!initData || !appState || !appState.me || !appState.me.is_admin) return;
       if (!window.confirm(t("resetRoundConfirm"))) return;
       elBtnResetRound.disabled = true;
       try {
-        await api("/api/admin/reset-round", "POST", { init_data: initData });
+        const resetResult = await api("/api/admin/reset-round", "POST", { init_data: initData });
+        if (typeof resetResult.start_param === "string" && resetResult.start_param.startsWith("join_")) {
+          activeStartParam = resetResult.start_param;
+        }
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
         testBypassActive = false;
@@ -2324,6 +2310,19 @@
 
     elLobbyInvite.addEventListener("click", shareInviteLink);
     elShareInvite.addEventListener("click", shareInviteLink);
+
+    document.getElementById("view-result-btn").addEventListener("click", () => {
+      if (appState && appState.draw_done && appState.receiver) {
+        setActiveScreen("draw");
+        if (tg && tg.HapticFeedback) haptic("select");
+      }
+    });
+
+    document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
+      // Возвращаемся к лобби, не меняя сохранённый результат жеребьёвки.
+      setActiveScreen("lobby");
+      if (tg && tg.HapticFeedback) haptic("select");
+    });
 
     elReceiverHandle.addEventListener("click", async () => {
       const handle = elReceiverHandle.dataset.handle;
