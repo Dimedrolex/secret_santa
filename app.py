@@ -247,6 +247,34 @@ async def api_create_draw(
     }
 
 
+@app.get("/api/my-draws")
+async def api_my_draws(x_telegram_init_data: str | None = Header(default=None)):
+    user_id = verify_and_get_user_id(x_telegram_init_data or "")
+    with open_db() as conn:
+        rows = conn.execute(
+            """SELECT d.id, d.title, d.invite_code, d.status, d.created_at,
+                      COUNT(p.user_id) AS participants_count
+               FROM draws d
+               LEFT JOIN draw_participants p ON p.draw_id = d.id
+               WHERE d.organizer_user_id = %s AND d.status <> 'cancelled'
+               GROUP BY d.id
+               ORDER BY d.created_at DESC, d.id DESC""",
+            (user_id,),
+        ).fetchall()
+    return {
+        "draws": [
+            {
+                "round_id": str(row["id"]),
+                "title": row["title"] or "Тайный Санта",
+                "start_param": f"join_{row['invite_code']}",
+                "status": row["status"],
+                "participants_count": int(row["participants_count"] or 0),
+            }
+            for row in rows
+        ]
+    }
+
+
 @app.get("/api/state")
 async def api_state(
     x_telegram_init_data: str | None = Header(default=None),
