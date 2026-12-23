@@ -1039,6 +1039,7 @@
         </button>
 
         <div class="lobby-note" id="portal-count-hint">В лобби уже собираются участники</div>
+        <button id="create-draw-btn" class="btn-neon btn-glass" type="button">Создать свой розыгрыш</button>
       </div>
     </section>
 
@@ -1171,6 +1172,7 @@
         portalOrb: "ВОЙТИ",
         portalDefaultHint: "В лобби уже собираются участники",
         portalFirstHint: "Будь первым, кто откроет портал",
+        createDraw: "Создать свой розыгрыш",
         portalCountHint: (n) => `В лобби уже участников: ${n}`,
         garlandCap: "ГИРЛЯНДА СБОРА",
         slotsCap: "СЛОТЫ УЧАСТНИКОВ",
@@ -1236,6 +1238,7 @@
         portalOrb: "JOIN",
         portalDefaultHint: "Players are gathering in the lobby",
         portalFirstHint: "Be the first to open the portal",
+        createDraw: "Create your own draw",
         portalCountHint: (n) => `Players in lobby: ${n}`,
         garlandCap: "GARLAND METER",
         slotsCap: "PLAYER SLOTS",
@@ -1343,6 +1346,7 @@
     const elPortalOrb = document.getElementById("portal-orb");
     const elPortalOrbLabel = document.getElementById("portal-orb-label");
     const elPortalHint = document.getElementById("portal-count-hint");
+    const elCreateDraw = document.getElementById("create-draw-btn");
 
     const elGarlandCap = document.getElementById("garland-cap");
     const elSlotsCap = document.getElementById("slots-cap");
@@ -1414,6 +1418,7 @@
       elPortalOrb.setAttribute("aria-label", t("portalAria"));
       elPortalOrbLabel.textContent = t("portalOrb");
       elPortalHint.textContent = t("portalDefaultHint");
+      elCreateDraw.textContent = t("createDraw");
 
       elGarlandCap.textContent = t("garlandCap");
       elSlotsCap.textContent = t("slotsCap");
@@ -2179,6 +2184,29 @@
     elPortalOrb.addEventListener("click", handleJoin);
     elFallbackJoin.addEventListener("click", handleJoin);
     elFallbackDraw.addEventListener("click", handleDraw);
+
+    elCreateDraw.addEventListener("click", async () => {
+      if (!initData || elCreateDraw.disabled) return;
+      elCreateDraw.disabled = true;
+      showToast("");
+      try {
+        const created = await api("/api/draws", "POST", { init_data: initData });
+        if (typeof created.start_param !== "string" || !created.start_param.startsWith("join_")) {
+          throw new Error(t("badJsonErr"));
+        }
+        activeStartParam = created.start_param;
+        isFlipped = false;
+        elFlipCard.classList.remove("flipped");
+        await loadState({ silent: true });
+        setActiveScreen("lobby");
+        showToast(currentLang === "ru" ? "Твой розыгрыш создан. Настрой условия и пригласи друзей." : "Your draw is ready. Set the rules and invite friends.");
+        haptic("notify", "success");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        elCreateDraw.disabled = false;
+      }
+    });
 
     function revealCard() {
       if (isFlipped) return;
