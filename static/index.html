@@ -2383,6 +2383,17 @@
       }
     }, { passive: true });
 
+    // Close the revealed recipient card when the user taps outside its gold frame.
+    document.getElementById("screen-draw").addEventListener("click", (e) => {
+      if (!isFlipped || elFlipCard.contains(e.target)) return;
+      isFlipped = false;
+      elFlipCard.classList.remove("flipped");
+      if (tg && typeof tg.disableClosingConfirmation === "function") {
+        tg.disableClosingConfirmation();
+      }
+      haptic("select");
+    });
+
     elToggleBlur.addEventListener("click", () => {
       isBlurred = !isBlurred;
       elReceiverName.classList.toggle("blurred", isBlurred);
