@@ -1885,6 +1885,7 @@
       elWishEditor.style.display = draw.wishes_enabled && data.me && data.me.is_joined && !data.draw_done ? "block" : "none";
       if (document.activeElement !== elWishInput) elWishInput.value = draw.my_wish || "";
       elDrawSettingsForm.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
+      document.getElementById("back-to-draws-btn").style.display = data.me && data.me.is_organizer ? "block" : "none";
       if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
       if (document.activeElement !== elDrawBudgetInput) elDrawBudgetInput.value = draw.budget || "";
       if (document.activeElement !== elDrawRulesInput) elDrawRulesInput.value = draw.rules || "";
