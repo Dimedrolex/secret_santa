@@ -991,6 +991,7 @@
           <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
           <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
           <button id="btn-reset-round" class="btn-admin" type="button">Пересоздать розыгрыш</button>
+          <button id="delete-draw-btn" class="btn-admin" type="button" style="border-color:rgba(255,77,109,.55); color:#ff7188;">Удалить розыгрыш</button>
         </div>
         <div id="draw-settings-form" class="draw-settings-form" style="display:none;">
           <div id="draw-settings-title" class="draw-settings-title">УСЛОВИЯ РОЗЫГРЫША</div>
@@ -1468,6 +1469,7 @@
       document.querySelector('label[for="draw-rules-input"]').textContent = currentLang === "ru" ? "Правила и дополнительные условия" : "Rules and extra details";
       document.getElementById("draw-wishes-enabled").parentElement.lastChild.textContent = currentLang === "ru" ? " Разрешить пожелания участников" : " Allow participant wishes";
       document.getElementById("draw-settings-save").textContent = currentLang === "ru" ? "Сохранить условия" : "Save rules";
+      document.getElementById("delete-draw-btn").textContent = currentLang === "ru" ? "Удалить розыгрыш" : "Delete draw";
       document.getElementById("receiver-wish-label").textContent = currentLang === "ru" ? "ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ" : "RECIPIENT'S WISH";
 
       elFrontBadge.textContent = t("frontBadge");
@@ -2240,6 +2242,28 @@
         showToast(err.message, true);
       } finally {
         elDrawSettingsSave.disabled = false;
+      }
+    });
+
+    document.getElementById("delete-draw-btn").addEventListener("click", async () => {
+      if (!appState || !appState.me || !appState.me.is_organizer) return;
+      const confirmed = window.confirm(currentLang === "ru"
+        ? "Удалить этот розыгрыш? Он исчезнет из списка, а старая ссылка перестанет работать."
+        : "Delete this draw? It will disappear from your list and its invite link will stop working.");
+      if (!confirmed) return;
+      const button = document.getElementById("delete-draw-btn");
+      button.disabled = true;
+      try {
+        await api("/api/draw/delete", "POST", { init_data: initData });
+        isFlipped = false;
+        elFlipCard.classList.remove("flipped");
+        if (tg && typeof tg.disableClosingConfirmation === "function") tg.disableClosingConfirmation();
+        showToast(currentLang === "ru" ? "Розыгрыш удалён" : "Draw deleted");
+        await loadMyDraws();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        button.disabled = false;
       }
     });
 

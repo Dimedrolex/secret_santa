@@ -387,6 +387,32 @@ async def api_join(
     return {"ok": True}
 
 
+@app.post("/api/draw/delete")
+async def api_delete_draw(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN")
+            draw = get_draw(conn, code)
+            if not draw or int(draw["organizer_user_id"]) != user_id:
+                raise HTTPException(status_code=403, detail="Удалить розыгрыш может только организатор")
+            conn.execute(
+                "UPDATE draws SET status = 'cancelled', cancelled_at = now() WHERE id = %s",
+                (draw["id"],),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    return {"ok": True}
+
+
 @app.post("/api/draw/settings")
 async def api_update_draw_settings(
     body: DrawSettingsPayload,
