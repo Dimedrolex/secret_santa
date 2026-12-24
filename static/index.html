@@ -2583,7 +2583,7 @@
 
     // Refresh the inbox while the revealed card is open so late QR uploads appear automatically.
     window.setInterval(() => {
-      if (isFlipped && !document.hidden) loadSecretMessage();
+      if (isFlipped && document.getElementById("screen-draw").classList.contains("active") && !document.hidden) loadSecretMessage();
     }, 5000);
 
     elSecretSendBtn.addEventListener("click", () => elSecretFileInput.click());
