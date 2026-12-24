@@ -2544,12 +2544,32 @@
     let secretImageUrl = null;
     let secretImageTimestamp = null;
     let secretMessageLoading = false;
+    let secretMessageDrawKey = null;
+
+    function clearSecretMessageUi() {
+      secretMessageState = null;
+      secretImageTimestamp = null;
+      elSecretSendBtn.textContent = t("secretSend");
+      elSecretTransferStatus.textContent = "";
+      elSecretInboxWrap.style.display = "none";
+      if (secretImageUrl) {
+        URL.revokeObjectURL(secretImageUrl);
+        secretImageUrl = null;
+      }
+      elSecretQrImage.removeAttribute("src");
+    }
 
     async function loadSecretMessage(forceImage = false) {
+      const drawKey = activeStartParam || "";
+      if (secretMessageDrawKey !== drawKey) {
+        secretMessageDrawKey = drawKey;
+        clearSecretMessageUi();
+      }
       if (secretMessageLoading || !appState || !appState.draw_done || !appState.receiver) return;
       secretMessageLoading = true;
       try {
         const state = await api("/api/secret-message/state");
+        if (secretMessageDrawKey !== drawKey || (activeStartParam || "") !== drawKey) return;
         secretMessageState = state;
         elSecretSendBtn.textContent = state.sent ? t("secretReplace") : t("secretSend");
         elSecretTransferStatus.textContent = state.sent ? t("secretSent") : "";
@@ -2558,11 +2578,12 @@
           elSecretReceivedLabel.textContent = t("secretReceived");
           if (forceImage || secretImageTimestamp !== state.received_at) {
             const response = await fetch("/api/secret-message/image", {
-              headers: { "X-Telegram-Init-Data": initData, "X-Telegram-Start-Param": activeStartParam },
+              headers: { "X-Telegram-Init-Data": initData, "X-Telegram-Start-Param": drawKey },
               cache: "no-store",
             });
             if (!response.ok) throw new Error(t("secretUploadFailed"));
             const blob = await response.blob();
+            if (secretMessageDrawKey !== drawKey || (activeStartParam || "") !== drawKey) return;
             if (secretImageUrl) URL.revokeObjectURL(secretImageUrl);
             secretImageUrl = URL.createObjectURL(blob);
             elSecretQrImage.src = secretImageUrl;
@@ -2575,7 +2596,7 @@
           elSecretQrImage.removeAttribute("src");
         }
       } catch (err) {
-        showToast(err.message || t("secretUploadFailed"), true);
+        if (secretMessageDrawKey === drawKey) showToast(err.message || t("secretUploadFailed"), true);
       } finally {
         secretMessageLoading = false;
       }
