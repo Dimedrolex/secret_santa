@@ -832,6 +832,47 @@
       font-size: 11px;
     }
 
+    .secret-transfer-panel {
+      max-width: 340px;
+      margin: 14px auto 0;
+      text-align: center;
+    }
+    .secret-transfer-title {
+      color: var(--neon-amber);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .secret-transfer-hint {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .secret-transfer-status {
+      color: var(--neon-mint);
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+    .secret-inbox-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .secret-qr-image {
+      display: block;
+      max-width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      margin: 10px auto 0;
+      border-radius: 14px;
+      background: #fff;
+    }
+
     .status-toast {
       margin-top: 12px;
       text-align: center;
@@ -1074,6 +1115,17 @@
           </div>
         </div>
       </div>
+      <div id="secret-transfer-panel" class="glass-panel secret-transfer-panel" style="display: none;">
+        <div id="secret-transfer-title" class="secret-transfer-title">ТАЙНАЯ ПЕРЕДАЧА</div>
+        <div id="secret-transfer-hint" class="secret-transfer-hint">Отправь получателю скриншот QR-кода. Твоё имя не показывается.</div>
+        <button id="secret-send-btn" class="btn-neon btn-mint" type="button">Передать QR-код</button>
+        <input id="secret-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <div id="secret-transfer-status" class="secret-transfer-status"></div>
+        <div id="secret-inbox-wrap" class="secret-inbox-wrap" style="display: none;">
+          <div id="secret-received-label" class="secret-transfer-title">Тебе передали QR-код</div>
+          <img id="secret-qr-image" class="secret-qr-image" alt="QR-код для получения подарка" />
+        </div>
+      </div>
     </section>
 
     <div id="status-toast" class="status-toast"></div>
@@ -1135,6 +1187,16 @@
         hideName: "Скрыть имя",
         showName: "Показать имя",
         shareInvite: "Пригласить друзей",
+        secretTitle: "ТАЙНАЯ ПЕРЕДАЧА",
+        secretHint: "Отправь получателю скриншот QR-кода. Твоё имя не показывается.",
+        secretSend: "Передать QR-код",
+        secretReplace: "Заменить QR-код",
+        secretSent: "QR-код отправлен анонимно.",
+        secretReceived: "Тебе передали QR-код",
+        secretSending: "Отправляем QR-код…",
+        secretWrongType: "Выбери изображение JPG, PNG или WEBP.",
+        secretTooLarge: "Изображение должно быть не больше 5 МБ.",
+        secretUploadFailed: "Не удалось отправить QR-код",
         shareText: "Залетай в Secret Santa — поучаствуем в тайной жеребьёвке!",
         inviteCopied: "Ссылка-приглашение скопирована",
         inviteCopyErr: "Не удалось скопировать ссылку",
@@ -1197,6 +1259,16 @@
         hideName: "Hide name",
         showName: "Show name",
         shareInvite: "Invite friends",
+        secretTitle: "ANONYMOUS HANDOFF",
+        secretHint: "Send your recipient a screenshot of the pickup QR code. Your name stays hidden.",
+        secretSend: "Send QR code",
+        secretReplace: "Replace QR code",
+        secretSent: "QR code sent anonymously.",
+        secretReceived: "You received a QR code",
+        secretSending: "Sending QR code…",
+        secretWrongType: "Choose a JPG, PNG or WEBP image.",
+        secretTooLarge: "Image must be 5 MB or smaller.",
+        secretUploadFailed: "Couldn't send the QR code",
         shareText: "Join Secret Santa — let's draw gift pairs!",
         inviteCopied: "Invite link copied",
         inviteCopyErr: "Couldn't copy invite link",
@@ -1299,6 +1371,15 @@
     const elReceiverHandle = document.getElementById("receiver-handle");
     const elToggleBlur = document.getElementById("toggle-blur-btn");
     const elShareInvite = document.getElementById("share-invite-btn");
+    const elSecretTransferPanel = document.getElementById("secret-transfer-panel");
+    const elSecretTransferTitle = document.getElementById("secret-transfer-title");
+    const elSecretTransferHint = document.getElementById("secret-transfer-hint");
+    const elSecretSendBtn = document.getElementById("secret-send-btn");
+    const elSecretFileInput = document.getElementById("secret-file-input");
+    const elSecretTransferStatus = document.getElementById("secret-transfer-status");
+    const elSecretInboxWrap = document.getElementById("secret-inbox-wrap");
+    const elSecretReceivedLabel = document.getElementById("secret-received-label");
+    const elSecretQrImage = document.getElementById("secret-qr-image");
     const elFlash = document.getElementById("flash-overlay");
 
     function getServerDrawStars(data) {
@@ -1344,6 +1425,15 @@
       elBackCaption.textContent = t("backCaption");
       elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
       elShareInvite.textContent = t("shareInvite");
+      elSecretTransferTitle.textContent = t("secretTitle");
+      elSecretTransferHint.textContent = t("secretHint");
+      elSecretReceivedLabel.textContent = t("secretReceived");
+      if (secretMessageState) {
+        elSecretSendBtn.textContent = secretMessageState.sent ? t("secretReplace") : t("secretSend");
+        elSecretTransferStatus.textContent = secretMessageState.sent ? t("secretSent") : "";
+      } else {
+        elSecretSendBtn.textContent = t("secretSend");
+      }
     }
 
     function setLanguage(lang) {
@@ -1552,7 +1642,7 @@
       isOnline = true;
       showToast(t("onlineToast"));
       loadState({ silent: true });
-      if (!isFlipped && !(appState && appState.draw_done && appState.receiver)) {
+      if (canKeepPolling()) {
         startPolling();
       }
     });
@@ -1752,6 +1842,10 @@
 
         if (isFlipped) {
           elFlipCard.classList.add("flipped");
+          elSecretTransferPanel.style.display = "block";
+          loadSecretMessage();
+        } else {
+          elSecretTransferPanel.style.display = "none";
         }
         return;
       }
@@ -1807,8 +1901,7 @@
     }
 
     function canKeepPolling() {
-      if (isFlipped) return false;
-      if (appState && appState.draw_done) return false;
+      if (appState && appState.draw_done && !appState.receiver) return false;
       return Boolean(initData && isOnline && !document.hidden);
     }
 
@@ -1824,7 +1917,7 @@
         }
         await loadState({ silent: true });
         scheduleNextPoll();
-      }, 2500);
+      }, appState && appState.draw_done ? 7000 : 2500);
     }
 
     function startPolling() {
@@ -2002,7 +2095,8 @@
     function revealCard() {
       if (isFlipped) return;
       isFlipped = true;
-      stopPolling();
+      elSecretTransferPanel.style.display = "block";
+      loadSecretMessage();
       if (tg && tg.enableClosingConfirmation) {
         tg.enableClosingConfirmation();
       }
@@ -2143,6 +2237,99 @@
         setTimeout(() => showToast(""), 2000);
       } catch (_) {
         showToast(t("handleCopyErr"), true);
+      }
+    });
+
+
+    let secretMessageState = null;
+    let secretImageUrl = null;
+    let secretImageTimestamp = null;
+    let secretMessageLoading = false;
+
+    async function loadSecretMessage(forceImage = false) {
+      if (secretMessageLoading || !appState || !appState.draw_done || !appState.receiver) return;
+      secretMessageLoading = true;
+      try {
+        const state = await api("/api/secret-message/state");
+        secretMessageState = state;
+        elSecretSendBtn.textContent = state.sent ? t("secretReplace") : t("secretSend");
+        elSecretTransferStatus.textContent = state.sent ? t("secretSent") : "";
+
+        if (state.received) {
+          elSecretInboxWrap.style.display = "block";
+          elSecretReceivedLabel.textContent = t("secretReceived");
+          if (forceImage || secretImageTimestamp !== state.received_at) {
+            const response = await fetch("/api/secret-message/image", {
+              headers: { "X-Telegram-Init-Data": initData },
+              cache: "no-store",
+            });
+            if (!response.ok) throw new Error(t("secretUploadFailed"));
+            const blob = await response.blob();
+            if (secretImageUrl) URL.revokeObjectURL(secretImageUrl);
+            secretImageUrl = URL.createObjectURL(blob);
+            elSecretQrImage.src = secretImageUrl;
+            secretImageTimestamp = state.received_at;
+          }
+        } else {
+          elSecretInboxWrap.style.display = "none";
+          secretImageTimestamp = null;
+          if (secretImageUrl) {
+            URL.revokeObjectURL(secretImageUrl);
+            secretImageUrl = null;
+          }
+          elSecretQrImage.removeAttribute("src");
+        }
+      } catch (err) {
+        showToast(err.message || t("secretUploadFailed"), true);
+      } finally {
+        secretMessageLoading = false;
+      }
+    }
+
+    elSecretSendBtn.addEventListener("click", () => {
+      elSecretFileInput.click();
+    });
+
+    elSecretFileInput.addEventListener("change", async () => {
+      const file = elSecretFileInput.files && elSecretFileInput.files[0];
+      if (!file) return;
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowedTypes.includes(file.type)) {
+        showToast(t("secretWrongType"), true);
+        elSecretFileInput.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast(t("secretTooLarge"), true);
+        elSecretFileInput.value = "";
+        return;
+      }
+
+      elSecretSendBtn.disabled = true;
+      elSecretTransferStatus.textContent = t("secretSending");
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error(t("secretUploadFailed")));
+          reader.readAsDataURL(file);
+        });
+        const imageBase64 = String(dataUrl).split(",")[1];
+        await api("/api/secret-message", "POST", {
+          init_data: initData,
+          image_base64: imageBase64,
+          mime_type: file.type,
+          file_name: file.name,
+        });
+        await loadSecretMessage(true);
+        haptic("notify", "success");
+        showToast(t("secretSent"));
+      } catch (err) {
+        elSecretTransferStatus.textContent = "";
+        showToast(err.message || t("secretUploadFailed"), true);
+      } finally {
+        elSecretSendBtn.disabled = false;
+        elSecretFileInput.value = "";
       }
     });
 
