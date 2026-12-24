@@ -2581,6 +2581,11 @@
       }
     }
 
+    // Refresh the inbox while the revealed card is open so late QR uploads appear automatically.
+    window.setInterval(() => {
+      if (isFlipped && !document.hidden) loadSecretMessage();
+    }, 5000);
+
     elSecretSendBtn.addEventListener("click", () => elSecretFileInput.click());
     elSecretFileInput.addEventListener("change", async () => {
       const file = elSecretFileInput.files && elSecretFileInput.files[0];
