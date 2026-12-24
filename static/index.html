@@ -1223,6 +1223,8 @@
         adminLobbyHint: (n, stars) =>
           stars !== null ? `Запуск жеребьёвки (${n} игр.): ${stars} ★.` : `Запуск жеребьёвки (${n} игр.).`,
         userLobbyHint: "Ждём остальных участников и старт от организатора.",
+        drawCompletedTag: "Жеребьёвка завершена",
+        drawCompletedHint: "Пары распределены. Результат жеребьёвки готов.",
         fallbackJoin: "Занять слот",
         drawBtnTest: "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ (ТЕСТ)",
         drawBtnStars: (stars) =>
@@ -1299,6 +1301,8 @@
         adminLobbyHint: (n, stars) =>
           stars !== null ? `Start draw (${n} players): ${stars} ★.` : `Start draw (${n} players).`,
         userLobbyHint: "Waiting for other players and the host to start.",
+        drawCompletedTag: "Draw completed",
+        drawCompletedHint: "Players have been paired. The draw results are ready.",
         fallbackJoin: "Claim slot",
         drawBtnTest: "START DRAW (TEST)",
         drawBtnStars: (stars) =>
@@ -1986,13 +1990,19 @@
       }
 
       if (data.draw_done) {
+        elLobbyStatusTag.textContent = t("drawCompletedTag");
+        elLobbyHint.textContent = t("drawCompletedHint");
         elPortalHint.textContent = t("drawClosedHint");
-      } else if (data.me && data.me.is_joined) {
-        elPortalHint.textContent = t("userLobbyHint");
       } else {
-        elPortalHint.textContent = data.participants_count > 0
-          ? t("portalCountHint", data.participants_count)
-          : t("portalFirstHint");
+        elLobbyStatusTag.textContent = t("waiting");
+        elLobbyHint.textContent = t("userLobbyHint");
+        if (data.me && data.me.is_joined) {
+          elPortalHint.textContent = t("userLobbyHint");
+        } else {
+          elPortalHint.textContent = data.participants_count > 0
+            ? t("portalCountHint", data.participants_count)
+            : t("portalFirstHint");
+        }
       }
       document.getElementById("view-result-btn").style.display = data.draw_done && data.receiver ? "block" : "none";
       updateMainButton(data);
