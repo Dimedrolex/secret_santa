@@ -72,7 +72,7 @@ def init_game_db() -> None:
     # The schema is provisioned on the dedicated Neon development branch.
     # QR handoff is draw-scoped and stored in Postgres, not in the legacy SQLite schema.
     with open_db() as conn:
-        conn.execute(\"\"\"CREATE TABLE IF NOT EXISTS draw_secret_messages (\n            id BIGSERIAL PRIMARY KEY,\n            draw_id BIGINT NOT NULL REFERENCES draws(id) ON DELETE CASCADE,\n            sender_id BIGINT NOT NULL,\n            receiver_id BIGINT NOT NULL,\n            mime_type TEXT NOT NULL,\n            file_name TEXT,\n            image_blob BYTEA NOT NULL,\n            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n            UNIQUE (draw_id, sender_id)\n        )\"\"\")
+        conn.execute("""CREATE TABLE IF NOT EXISTS draw_secret_messages (\n            id BIGSERIAL PRIMARY KEY,\n            draw_id BIGINT NOT NULL REFERENCES draws(id) ON DELETE CASCADE,\n            sender_id BIGINT NOT NULL,\n            receiver_id BIGINT NOT NULL,\n            mime_type TEXT NOT NULL,\n            file_name TEXT,\n            image_blob BYTEA NOT NULL,\n            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n            UNIQUE (draw_id, sender_id)\n        )""")
         row = conn.execute(
             "SELECT id FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
         ).fetchone()
