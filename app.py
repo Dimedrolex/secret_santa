@@ -1,8 +1,11 @@
 import asyncio
+import base64
+import binascii
 import json
 import os
 import random
 import sqlite3
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -11,7 +14,7 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -81,6 +84,21 @@ def init_game_db() -> None:
         )
         conn.execute("INSERT OR IGNORE INTO game_meta (key, value) VALUES ('draw_done', '0')")
         conn.execute("INSERT OR IGNORE INTO game_meta (key, value) VALUES ('round_id', 'round_1')")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS secret_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                round_id TEXT NOT NULL,
+                sender_id INTEGER NOT NULL,
+                receiver_id INTEGER NOT NULL,
+                mime_type TEXT NOT NULL,
+                file_name TEXT,
+                image_blob BLOB NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(round_id, sender_id)
+            )
+            """
+        )
         conn.commit()
 
 
@@ -96,6 +114,13 @@ def get_round_id(conn: sqlite3.Connection) -> str:
 
 class ActionPayload(BaseModel):
     init_data: str | None = None
+
+
+class SecretMessagePayload(BaseModel):
+    init_data: str | None = None
+    image_base64: str
+    mime_type: str
+    file_name: str | None = None
 
 
 bot = Bot(token=BOT_TOKEN)
@@ -347,3 +372,122 @@ async def api_draw(body: ActionPayload, x_telegram_init_data: str | None = Heade
             raise
 
     return {"ok": True, "stars_charged": required_stars}
+
+
+@app.post("/api/secret-message")
+async def api_send_secret_message(
+    body: SecretMessagePayload, x_telegram_init_data: str | None = Header(default=None)
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    if body.mime_type not in allowed_types:
+        raise HTTPException(status_code=415, detail="Поддерживаются JPG, PNG и WEBP")
+    if len(body.image_base64) > 7_000_000:
+        raise HTTPException(status_code=413, detail="Файл слишком большой (максимум 5 МБ)")
+
+    try:
+        image_bytes = base64.b64decode(body.image_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Не удалось прочитать изображение")
+    if not image_bytes or len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Файл слишком большой или пустой (максимум 5 МБ)")
+
+    file_name = Path(body.file_name or "qr-code").name[:120]
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            if not is_draw_done(conn):
+                conn.rollback()
+                raise HTTPException(status_code=400, detail="Передача QR-кода доступна после жеребьёвки")
+
+            pair = conn.execute(
+                "SELECT receiver_id FROM pairs WHERE giver_id = ?", (user_id,)
+            ).fetchone()
+            if not pair:
+                conn.rollback()
+                raise HTTPException(status_code=403, detail="У тебя нет активной пары")
+            receiver_id = int(pair["receiver_id"])
+            receiver_exists = conn.execute(
+                "SELECT 1 FROM participants WHERE user_id = ?", (receiver_id,)
+            ).fetchone()
+            if not receiver_exists:
+                conn.rollback()
+                raise HTTPException(status_code=404, detail="Получатель не найден")
+
+            round_id = get_round_id(conn)
+            conn.execute(
+                """
+                INSERT INTO secret_messages (
+                    round_id, sender_id, receiver_id, mime_type, file_name, image_blob
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(round_id, sender_id) DO UPDATE SET
+                    receiver_id = excluded.receiver_id,
+                    mime_type = excluded.mime_type,
+                    file_name = excluded.file_name,
+                    image_blob = excluded.image_blob,
+                    created_at = CURRENT_TIMESTAMP
+                """,
+                (round_id, user_id, receiver_id, body.mime_type, file_name, image_bytes),
+            )
+            conn.commit()
+        except HTTPException:
+            raise
+        except Exception:
+            conn.rollback()
+            raise
+
+    return {"ok": True}
+
+
+@app.get("/api/secret-message/state")
+async def api_secret_message_state(x_telegram_init_data: str | None = Header(default=None)):
+    user_id = verify_and_get_user_id(x_telegram_init_data or "")
+    with open_db() as conn:
+        if not is_draw_done(conn):
+            raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
+        round_id = get_round_id(conn)
+        participant = conn.execute(
+            "SELECT 1 FROM participants WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        if not participant:
+            raise HTTPException(status_code=403, detail="Ты не участвуешь в этом розыгрыше")
+
+        sent = conn.execute(
+            "SELECT created_at FROM secret_messages WHERE round_id = ? AND sender_id = ?",
+            (round_id, user_id),
+        ).fetchone()
+        received = conn.execute(
+            "SELECT created_at FROM secret_messages WHERE round_id = ? AND receiver_id = ?",
+            (round_id, user_id),
+        ).fetchone()
+
+    return {
+        "sent": sent is not None,
+        "received": received is not None,
+        "received_at": received["created_at"] if received else None,
+    }
+
+
+@app.get("/api/secret-message/image")
+async def api_secret_message_image(x_telegram_init_data: str | None = Header(default=None)):
+    user_id = verify_and_get_user_id(x_telegram_init_data or "")
+    with open_db() as conn:
+        if not is_draw_done(conn):
+            raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
+        row = conn.execute(
+            """
+            SELECT mime_type, image_blob
+            FROM secret_messages
+            WHERE round_id = ? AND receiver_id = ?
+            """,
+            (get_round_id(conn), user_id),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="QR-код пока не получен")
+    return Response(
+        content=bytes(row["image_blob"]),
+        media_type=row["mime_type"],
+        headers={"Cache-Control": "private, no-store", "Content-Disposition": "inline"},
+    )
