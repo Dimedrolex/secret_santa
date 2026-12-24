@@ -1459,6 +1459,8 @@
     const elShareInvite = document.getElementById("share-invite-btn");
     const elSecretTransferPanel = document.getElementById("secret-transfer-panel");
     const elSecretSendBtn = document.getElementById("secret-send-btn");
+    const elSecretTitle = document.getElementById("secret-transfer-title");
+    const elSecretHint = document.getElementById("secret-transfer-hint");
     const elSecretFileInput = document.getElementById("secret-file-input");
     const elSecretTransferStatus = document.getElementById("secret-transfer-status");
     const elSecretInboxWrap = document.getElementById("secret-inbox-wrap");
@@ -1528,6 +1530,10 @@
       elBackCaption.textContent = t("backCaption");
       elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
       elShareInvite.textContent = t("shareInvite");
+      elSecretTitle.textContent = t("secretTitle");
+      elSecretHint.textContent = t("secretHint");
+      elSecretSendBtn.textContent = secretMessageState && secretMessageState.sent ? t("secretReplace") : t("secretSend");
+      elSecretReceivedLabel.textContent = t("secretReceived");
       document.getElementById("draw-back-menu-btn").textContent = currentLang === "ru" ? "В меню" : "Back to menu";
     }
 
