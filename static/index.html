@@ -2321,6 +2321,9 @@
           mime_type: file.type,
           file_name: file.name,
         });
+        secretMessageState = { ...(secretMessageState || {}), sent: true };
+        elSecretSendBtn.textContent = t("secretReplace");
+        elSecretTransferStatus.textContent = t("secretSent");
         await loadSecretMessage(true);
         haptic("notify", "success");
         showToast(t("secretSent"));
