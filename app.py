@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import binascii
 import json
 import os
 import random
@@ -11,7 +13,7 @@ from aiogram import Bot, Dispatcher, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -68,7 +70,9 @@ def get_draw(conn, code: str | None = None):
 
 def init_game_db() -> None:
     # The schema is provisioned on the dedicated Neon development branch.
+    # QR handoff is draw-scoped and stored in Postgres, not in the legacy SQLite schema.
     with open_db() as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS draw_secret_messages (\n            id BIGSERIAL PRIMARY KEY,\n            draw_id BIGINT NOT NULL REFERENCES draws(id) ON DELETE CASCADE,\n            sender_id BIGINT NOT NULL,\n            receiver_id BIGINT NOT NULL,\n            mime_type TEXT NOT NULL,\n            file_name TEXT,\n            image_blob BYTEA NOT NULL,\n            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n            UNIQUE (draw_id, sender_id)\n        )""")
         row = conn.execute(
             "SELECT id FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
         ).fetchone()
@@ -97,6 +101,12 @@ class DrawSettingsPayload(ActionPayload):
 
 class WishPayload(ActionPayload):
     wish_text: str = ""
+
+
+class SecretMessagePayload(ActionPayload):
+    image_base64: str
+    mime_type: str
+    file_name: str | None = None
 
 
 bot = Bot(token=BOT_TOKEN)
@@ -561,6 +571,133 @@ async def api_draw(
             conn.rollback()
             raise
     return {"ok": True, "stars_charged": required}
+
+
+@app.post("/api/secret-message")
+async def api_send_secret_message(
+    body: SecretMessagePayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
+
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    if body.mime_type not in allowed_types:
+        raise HTTPException(status_code=415, detail="Поддерживаются JPG, PNG и WEBP")
+    if len(body.image_base64) > 7_000_000:
+        raise HTTPException(status_code=413, detail="Файл слишком большой (максимум 5 МБ)")
+    try:
+        image_bytes = base64.b64decode(body.image_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Не удалось прочитать изображение")
+    if not image_bytes or len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Файл слишком большой или пустой (максимум 5 МБ)")
+
+    file_name = Path(body.file_name or "qr-code").name[:120]
+    with closing(get_db()) as conn:
+        try:
+            conn.execute("BEGIN")
+            draw = get_draw(conn, code)
+            if not draw or draw["status"] != "drawn":
+                raise HTTPException(status_code=400, detail="Передача QR-кода доступна после жеребьёвки")
+            participant = conn.execute(
+                "SELECT 1 FROM draw_participants WHERE draw_id = %s AND user_id = %s",
+                (draw["id"], user_id),
+            ).fetchone()
+            if not participant:
+                raise HTTPException(status_code=403, detail="Ты не участвуешь в этом розыгрыше")
+            pair = conn.execute(
+                "SELECT receiver_id FROM draw_pairs WHERE draw_id = %s AND giver_id = %s",
+                (draw["id"], user_id),
+            ).fetchone()
+            if not pair:
+                raise HTTPException(status_code=403, detail="У тебя нет активной пары в этом розыгрыше")
+            receiver_id = int(pair["receiver_id"])
+            receiver_exists = conn.execute(
+                "SELECT 1 FROM draw_participants WHERE draw_id = %s AND user_id = %s",
+                (draw["id"], receiver_id),
+            ).fetchone()
+            if not receiver_exists:
+                raise HTTPException(status_code=404, detail="Получатель не найден")
+            conn.execute(
+                """INSERT INTO draw_secret_messages
+                   (draw_id, sender_id, receiver_id, mime_type, file_name, image_blob)
+                   VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (draw_id, sender_id) DO UPDATE SET
+                     receiver_id = EXCLUDED.receiver_id,
+                     mime_type = EXCLUDED.mime_type,
+                     file_name = EXCLUDED.file_name,
+                     image_blob = EXCLUDED.image_blob,
+                     created_at = now()""",
+                (draw["id"], user_id, receiver_id, body.mime_type, file_name, image_bytes),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    return {"ok": True}
+
+
+@app.get("/api/secret-message/state")
+async def api_secret_message_state(
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
+    with open_db() as conn:
+        draw = get_draw(conn, code)
+        if not draw or draw["status"] != "drawn":
+            raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
+        participant = conn.execute(
+            "SELECT 1 FROM draw_participants WHERE draw_id = %s AND user_id = %s",
+            (draw["id"], user_id),
+        ).fetchone()
+        if not participant:
+            raise HTTPException(status_code=403, detail="Ты не участвуешь в этом розыгрыше")
+        sent = conn.execute(
+            "SELECT created_at FROM draw_secret_messages WHERE draw_id = %s AND sender_id = %s",
+            (draw["id"], user_id),
+        ).fetchone()
+        received = conn.execute(
+            "SELECT created_at FROM draw_secret_messages WHERE draw_id = %s AND receiver_id = %s",
+            (draw["id"], user_id),
+        ).fetchone()
+    return {
+        "sent": sent is not None,
+        "received": received is not None,
+        "received_at": received["created_at"].isoformat() if received and received["created_at"] else None,
+    }
+
+
+@app.get("/api/secret-message/image")
+async def api_secret_message_image(
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
+    with open_db() as conn:
+        draw = get_draw(conn, code)
+        if not draw or draw["status"] != "drawn":
+            raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
+        row = conn.execute(
+            """SELECT mime_type, image_blob
+               FROM draw_secret_messages
+               WHERE draw_id = %s AND receiver_id = %s""",
+            (draw["id"], user_id),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="QR-код пока не получен")
+    return Response(
+        content=bytes(row["image_blob"]),
+        media_type=row["mime_type"],
+        headers={"Cache-Control": "private, no-store", "Content-Disposition": "inline"},
+    )
 
 
 @app.get("/health")
