@@ -2641,9 +2641,13 @@
     async function shareInviteLink() {
       haptic("impact", "light");
       const inviteUrl =
-        appState && typeof appState.invite_url === "string" && appState.invite_url.trim()
+        appState && typeof appState.invite_url === "string"
           ? appState.invite_url.trim()
-          : window.location.origin + "/";
+          : "";
+      if (!inviteUrl || !/^https:\/\/t\.me\//i.test(inviteUrl)) {
+        showToast(t("inviteCopyErr"), true);
+        return;
+      }
       const inviteText = t("shareText");
       if (tg && typeof tg.openTelegramLink === "function") {
         const shareLink =
