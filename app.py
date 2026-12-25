@@ -40,7 +40,7 @@ def invite_url(code: str) -> str:
         return f"https://t.me/{uname}/{short}?startapp={payload}"
     if uname:
         return f"https://t.me/{uname}?startapp={payload}"
-    return f"{WEBAPP_URL}?startapp={payload}"
+    return ""  # Never send a Render/web-server URL as an invitation link.
 
 
 def parse_draw_code(raw: str, explicit_start_param: str | None = None) -> str | None:
