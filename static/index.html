@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Lobster&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" /></noscript>
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" /></noscript>
   <!-- YANDEX_METRIKA -->
   <style>
     :root {
@@ -228,6 +228,7 @@
       margin-bottom: 14px;
     }
 
+    .draw-info-heading { margin:0 0 10px; color:var(--neon-amber); font:700 13px/1.3 "Space Grotesk",sans-serif; letter-spacing:.1em; text-transform:uppercase; }
     .draw-info-box {
       margin: 0 0 12px;
       padding: 14px;
@@ -1079,8 +1080,7 @@
           <div id="wish-editor-label" class="draw-wish-label">МОИ ПОЖЕЛАНИЯ</div>
           <textarea id="wish-input" class="draw-field" rows="3" maxlength="500" placeholder="Что тебе было бы приятно получить?"></textarea>
           <div id="wish-save-status" class="wish-save-status" aria-live="polite"></div>
-          <button id="wish-save-btn" class="btn-neon btn-glass" type="button">Сохранить пожелание</button>
-        </div>
+         </div>
       </div>
 
       <div id="lobby-admin-box" class="admin-box" style="display: none;">
@@ -1568,8 +1568,7 @@
     const elDrawInfoRules = document.getElementById("draw-info-rules");
     const elWishEditor = document.getElementById("wish-editor");
     const elWishInput = document.getElementById("wish-input");
-    const elWishSave = document.getElementById("wish-save-btn");
-    const elWishSaveStatus = document.getElementById("wish-save-status");
+     const elWishSaveStatus = document.getElementById("wish-save-status");
     const elQrAlert = document.getElementById("qr-alert");
     const elQrAlertTitle = document.getElementById("qr-alert-title");
     const elQrAlertHint = document.getElementById("qr-alert-hint");
@@ -1646,10 +1645,10 @@
       elAdminTitle.textContent = t("adminTitle");
       elBtnResetPay.textContent = t("resetPay");
       elBtnResetRound.textContent = t("resetRound");
+      document.getElementById("draw-info-heading").textContent = currentLang === "ru" ? "ПРАВИЛА ИГРЫ" : "GAME RULES";
       document.getElementById("wish-editor-label").textContent = currentLang === "ru" ? "МОИ ПОЖЕЛАНИЯ" : "MY WISH";
       document.getElementById("wish-input").placeholder = currentLang === "ru" ? "Что тебе было бы приятно получить?" : "What would you like to receive?";
-      document.getElementById("wish-save-btn").textContent = currentLang === "ru" ? "Сохранить пожелание" : "Save wish";
-      document.getElementById("draw-settings-title").textContent = currentLang === "ru" ? "НАСТРОЙКИ ИГРЫ" : "GAME SETTINGS";
+       document.getElementById("draw-settings-title").textContent = currentLang === "ru" ? "НАСТРОЙКИ ИГРЫ" : "GAME SETTINGS";
       document.querySelector('label[for="draw-title-input"]').textContent = currentLang === "ru" ? "Название" : "Title";
       document.querySelector('label[for="draw-budget-input"]').textContent = currentLang === "ru" ? "Бюджет подарка" : "Gift budget";
       document.querySelector('label[for="draw-rules-input"]').textContent = currentLang === "ru" ? "Подсказки" : "Hints";
@@ -2500,8 +2499,7 @@
       }
       wishSaveInFlight = true;
       wishSavePending = false;
-      elWishSave.disabled = true;
-      elWishSaveStatus.textContent = t("wishSaving");
+       elWishSaveStatus.textContent = t("wishSaving");
       let saveFailed = false;
       try {
         await api("/api/wish", "POST", { init_data: initData, wish_text: valueToSave });
@@ -2518,8 +2516,7 @@
         if (showToastOnSuccess) showToast(err.message || t("wishSaveFailed"), true);
       } finally {
         wishSaveInFlight = false;
-        elWishSave.disabled = false;
-        const changedWhileSaving = elWishInput.value !== valueToSave;
+         const changedWhileSaving = elWishInput.value !== valueToSave;
         if (changedWhileSaving || (!saveFailed && wishSavePending)) {
           wishSavePending = false;
           flushWishSave(false);
@@ -2532,8 +2529,7 @@
       wishSaveTimer = setTimeout(() => flushWishSave(false), 650);
     });
     elWishInput.addEventListener("blur", () => { if (wishSaveTimer) flushWishSave(false); });
-    elWishSave.addEventListener("click", () => flushWishSave(true));
-
+ 
     elPortalOrb.addEventListener("click", handleJoin);
     elFallbackJoin.addEventListener("click", handleJoin);
     elFallbackDraw.addEventListener("click", handleDraw);
