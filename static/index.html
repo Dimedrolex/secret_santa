@@ -2688,7 +2688,7 @@
       haptic("select");
     });
 
-    async function shareInviteLink() {
+    function shareInviteLink() {
       haptic("impact", "light");
       const inviteUrl =
         appState && typeof appState.invite_url === "string"
@@ -2700,49 +2700,19 @@
       }
 
       const inviteText = t("shareText");
-      const textToCopy = `${inviteText} ${inviteUrl}`;
-      let copied = false;
+      const shareLink =
+        "https://t.me/share/url?url=" +
+        encodeURIComponent(inviteUrl) +
+        "&text=" +
+        encodeURIComponent(inviteText);
 
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          await navigator.clipboard.writeText(textToCopy);
-          copied = true;
-        }
-      } catch (_) {}
-
-      if (!copied) {
-        const temp = document.createElement("textarea");
-        temp.value = textToCopy;
-        temp.setAttribute("readonly", "");
-        temp.style.position = "fixed";
-        temp.style.top = "0";
-        temp.style.left = "-9999px";
-        temp.style.opacity = "0";
-        document.body.appendChild(temp);
-        temp.focus();
-        temp.select();
-        temp.setSelectionRange(0, temp.value.length);
-        try {
-          copied = document.execCommand("copy");
-        } catch (_) {
-          copied = false;
-        }
-        temp.remove();
-      }
-
-      if (copied) {
-        showToast(t("inviteCopied"));
-        setTimeout(() => showToast(""), 2000);
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(shareLink);
         return;
       }
 
-      if (tg && typeof tg.openTelegramLink === "function") {
-        const shareLink =
-          "https://t.me/share/url?url=" +
-          encodeURIComponent(inviteUrl) +
-          "&text=" +
-          encodeURIComponent(inviteText);
-        tg.openTelegramLink(shareLink);
+      if (navigator.share) {
+        navigator.share({ title: "Secret Santa", text: inviteText, url: inviteUrl }).catch(() => {});
         return;
       }
 
