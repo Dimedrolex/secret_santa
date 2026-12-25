@@ -1190,7 +1190,7 @@
               </div>
               <div id="receiver-name" class="target-name">—</div>
               <div id="receiver-handle-wrap" style="min-height: 30px; margin-top: 4px;">
-                <button id="receiver-handle" class="handle-chip" type="button" style="display: none;"></button>
+                <span id="receiver-handle" class="handle-chip" style="display: none;"></span>
               </div>
               <div id="receiver-wish-wrap" class="draw-wish" style="display:none; text-align:left;">
                 <div id="receiver-wish-label" class="draw-wish-label">ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ</div>
@@ -2038,7 +2038,7 @@
         elReceiverName.textContent = data.receiver.full_name;
         if (data.receiver.username) {
           elReceiverHandle.style.display = "inline-flex";
-          elReceiverHandle.textContent = `@${data.receiver.username} • ${t("copySuffix")}`;
+          elReceiverHandle.textContent = `@${data.receiver.username}`;
           elReceiverHandle.dataset.handle = `@${data.receiver.username}`;
         } else {
           elReceiverHandle.style.display = "none";
@@ -2652,23 +2652,6 @@
       setActiveScreen("lobby");
       if (tg && tg.HapticFeedback) haptic("select");
     });
-
-    elReceiverHandle.addEventListener("click", async () => {
-      const handle = elReceiverHandle.dataset.handle;
-      if (!handle || isBlurred) return;
-      try {
-        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
-          throw new Error("Clipboard unavailable");
-        }
-        await navigator.clipboard.writeText(handle);
-        haptic("notify", "success");
-        showToast(t("handleCopied", handle));
-        setTimeout(() => showToast(""), 2000);
-      } catch (_) {
-        showToast(t("handleCopyErr"), true);
-      }
-    });
-
 
     let secretMessageState = null;
     let secretImageUrl = null;
