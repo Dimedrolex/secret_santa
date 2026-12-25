@@ -194,10 +194,15 @@
 
 
     .my-draws-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    .my-draw-item { width: 100%; text-align: left; padding: 15px; border-radius: 16px; border: 1px solid rgba(0,255,194,.24); background: rgba(7,11,22,.62); color: var(--text-main); cursor: pointer; }
-    .my-draw-item:active { transform: scale(.985); }
+    .my-draw-row { display:flex; align-items:stretch; gap:8px; padding:6px; border-radius:16px; border:1px solid rgba(0,255,194,.24); background:rgba(7,11,22,.62); }
+    .my-draw-item { flex:1; min-width:0; text-align:left; padding:9px; border:0; border-radius:11px; background:transparent; color:var(--text-main); cursor:pointer; }
+    .my-draw-item:active { background:rgba(255,255,255,.04); }
     .my-draw-name { display:block; font-size:14px; font-weight:800; overflow-wrap:anywhere; }
     .my-draw-meta { display:block; margin-top:5px; font-size:11px; color:var(--text-muted); }
+    .my-draw-delete { flex:0 0 42px; align-self:center; width:42px; height:42px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,77,109,.28); border-radius:12px; background:rgba(255,77,109,.08); color:#ff7188; cursor:pointer; }
+    .my-draw-delete:active { transform:scale(.94); background:rgba(255,77,109,.18); }
+    .my-draw-delete:disabled { opacity:.45; cursor:wait; }
+    .my-draw-delete svg { width:19px; height:19px; pointer-events:none; }
 
     .shared-actions-panel {
       margin-bottom: 14px;
@@ -1020,7 +1025,6 @@
           <button id="btn-toggle-bypass" class="btn-admin" type="button">Тест без ★</button>
           <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
           <button id="btn-reset-round" class="btn-admin" type="button">Пересоздать розыгрыш</button>
-          <button id="delete-draw-btn" class="btn-admin" type="button" style="border-color:rgba(255,77,109,.55); color:#ff7188;">Удалить розыгрыш</button>
         </div>
         <div id="draw-settings-form" class="draw-settings-form" style="display:none;">
           <div id="draw-settings-title" class="draw-settings-title">УСЛОВИЯ РОЗЫГРЫША</div>
@@ -2124,6 +2128,9 @@
         const draws = Array.isArray(result.draws) ? result.draws : [];
         elMyDrawsEmpty.style.display = draws.length ? "none" : "block";
         draws.forEach((draw) => {
+          const row = document.createElement("div");
+          row.className = "my-draw-row";
+
           const button = document.createElement("button");
           button.type = "button";
           button.className = "my-draw-item";
@@ -2145,7 +2152,38 @@
             setActiveScreen("skeleton");
             await loadState();
           });
-          elMyDrawsList.appendChild(button);
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "my-draw-delete";
+          deleteButton.setAttribute("aria-label", currentLang === "ru" ? "Удалить розыгрыш" : "Delete draw");
+          deleteButton.title = currentLang === "ru" ? "Удалить розыгрыш" : "Delete draw";
+          deleteButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>';
+          deleteButton.addEventListener("click", async () => {
+            if (deleteButton.disabled) return;
+            const confirmed = window.confirm(currentLang === "ru"
+              ? "Удалить этот розыгрыш? Он исчезнет из списка, а старая ссылка перестанет работать."
+              : "Delete this draw? It will disappear from your list and its invite link will stop working.");
+            if (!confirmed) return;
+            deleteButton.disabled = true;
+            const previousStartParam = activeStartParam;
+            activeStartParam = draw.start_param;
+            try {
+              await api("/api/draw/delete", "POST", { init_data: initData });
+              isFlipped = false;
+              elFlipCard.classList.remove("flipped");
+              if (tg && typeof tg.disableClosingConfirmation === "function") tg.disableClosingConfirmation();
+              showToast(currentLang === "ru" ? "Розыгрыш удалён" : "Draw deleted");
+              await loadMyDraws();
+            } catch (err) {
+              activeStartParam = previousStartParam;
+              showToast(err.message, true);
+              deleteButton.disabled = false;
+            }
+          });
+
+          row.append(button, deleteButton);
+          elMyDrawsList.appendChild(row);
         });
         setActiveScreen("draws");
       } catch (err) {
@@ -2350,28 +2388,6 @@
         showToast(err.message, true);
       } finally {
         elDrawSettingsSave.disabled = false;
-      }
-    });
-
-    document.getElementById("delete-draw-btn").addEventListener("click", async () => {
-      if (!appState || !appState.me || !appState.me.is_organizer) return;
-      const confirmed = window.confirm(currentLang === "ru"
-        ? "Удалить этот розыгрыш? Он исчезнет из списка, а старая ссылка перестанет работать."
-        : "Delete this draw? It will disappear from your list and its invite link will stop working.");
-      if (!confirmed) return;
-      const button = document.getElementById("delete-draw-btn");
-      button.disabled = true;
-      try {
-        await api("/api/draw/delete", "POST", { init_data: initData });
-        isFlipped = false;
-        elFlipCard.classList.remove("flipped");
-        if (tg && typeof tg.disableClosingConfirmation === "function") tg.disableClosingConfirmation();
-        showToast(currentLang === "ru" ? "Розыгрыш удалён" : "Draw deleted");
-        await loadMyDraws();
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        button.disabled = false;
       }
     });
 
