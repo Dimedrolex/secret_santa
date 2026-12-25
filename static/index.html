@@ -2672,7 +2672,7 @@
         if (state.received) {
           elSecretInboxWrap.style.display = "block";
           elSecretReceivedLabel.textContent = t("secretReceived");
-          if (forceImage || secretImageTimestamp !== state.received_at) {
+          if ((forceImage || isFlipped) && (forceImage || secretImageTimestamp !== state.received_at)) {
             const response = await fetch("/api/secret-message/image", {
               headers: { "X-Telegram-Init-Data": initData, "X-Telegram-Start-Param": drawKey },
               cache: "no-store",
