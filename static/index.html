@@ -193,6 +193,13 @@
     }
 
 
+    .draws-heading-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .draws-heading-row .portal-heading { margin:0; text-align:left; font-size:23px; line-height:1.15; }
+    .new-game-bauble { position:relative; flex:0 0 88px; width:88px; height:88px; margin:10px 5px 0 0; border:1px solid rgba(255,224,151,.9); border-radius:50%; display:flex; align-items:center; justify-content:center; padding:13px 7px 7px; color:#fff8df; background:radial-gradient(circle at 30% 23%,rgba(255,255,255,.85),rgba(255,255,255,.16) 13%,transparent 25%),radial-gradient(circle at 35% 28%,#ffedb0 0%,#d99b35 28%,#a84a28 68%,#64252b 100%); box-shadow:0 0 0 3px rgba(255,184,0,.12),0 7px 20px rgba(0,0,0,.38),inset -7px -9px 16px rgba(45,8,16,.38),inset 3px 4px 10px rgba(255,255,255,.35); cursor:pointer; text-align:center; font:800 10px/1.15 Manrope,sans-serif; text-transform:uppercase; letter-spacing:.035em; text-shadow:0 1px 4px rgba(38,10,12,.8); }
+    .new-game-bauble::before { content:""; position:absolute; width:20px; height:10px; top:-9px; left:calc(50% - 10px); border:1px solid #d8b66b; border-bottom:0; border-radius:5px 5px 0 0; background:linear-gradient(90deg,#8e682d,#f5d78e,#8e682d); }
+    .new-game-bauble::after { content:""; position:absolute; top:-17px; left:calc(50% - 1px); width:2px; height:8px; background:#e4c77e; }
+    .new-game-bauble:active { transform:scale(.94); }
+    .new-game-bauble:disabled { opacity:.55; cursor:wait; }
     .my-draws-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
     .my-draw-row { position:relative; display:flex; align-items:stretch; gap:8px; padding:6px; border-radius:16px; border:1px solid rgba(0,255,194,.3); background:radial-gradient(circle at 12% 18%, rgba(255,255,255,.42) 0 1px, transparent 1.8px),radial-gradient(circle at 82% 78%, rgba(255,255,255,.3) 0 1px, transparent 1.8px),rgba(7,11,22,.72); overflow:hidden; box-shadow:inset 0 0 16px rgba(0,255,194,.035); }
     .my-draw-row::before, .my-draw-row::after { position:absolute; z-index:2; pointer-events:none; font-size:13px; line-height:1; opacity:.62; }
@@ -1090,11 +1097,12 @@
 
     <section id="screen-draws" class="screen">
       <div class="glass-panel">
-        <h2 class="portal-heading" id="my-draws-heading">МОИ РОЗЫГРЫШИ</h2>
-        <p class="portal-sub" id="my-draws-sub" style="margin: 0 auto 12px;">Выбери, каким розыгрышем управлять.</p>
+        <div class="draws-heading-row">
+          <h2 class="portal-heading" id="my-draws-heading">ТВОИ ИГРЫ</h2>
+          <button id="create-draw-from-list" class="new-game-bauble" type="button" aria-label="Создать новую игру">Создать<br>новую<br>игру</button>
+        </div>
         <div id="my-draws-list" class="my-draws-list"></div>
-        <div id="my-draws-empty" class="lobby-note" style="display:none; margin-top:16px;">Пока нет созданных розыгрышей.</div>
-        <button id="create-draw-from-list" class="btn-neon btn-mint" type="button">Создать розыгрыш</button>
+        <div id="my-draws-empty" class="lobby-note" style="display:none; margin-top:16px;">Пока нет созданных игр.</div>
       </div>
     </section>
 
@@ -1240,7 +1248,7 @@
         portalOrb: "ВОЙТИ",
         portalDefaultHint: "В лобби уже собираются участники",
         portalFirstHint: "Будь первым, кто откроет портал",
-        createDraw: "Создать свой розыгрыш",
+        createDraw: "Создать новую игру",
         portalCountHint: (n) => `В лобби уже участников: ${n}`,
         garlandCap: "ГИРЛЯНДА СБОРА",
         slotsCap: "СЛОТЫ УЧАСТНИКОВ",
@@ -1323,7 +1331,7 @@
         portalOrb: "JOIN",
         portalDefaultHint: "Players are gathering in the lobby",
         portalFirstHint: "Be the first to open the portal",
-        createDraw: "Create your own draw",
+        createDraw: "Create new game",
         portalCountHint: (n) => `Players in lobby: ${n}`,
         garlandCap: "GARLAND METER",
         slotsCap: "PLAYER SLOTS",
@@ -1542,11 +1550,11 @@
       elPortalOrbLabel.textContent = t("portalOrb");
       elPortalHint.textContent = t("portalDefaultHint");
       elCreateDraw.textContent = t("createDraw");
-      document.getElementById("my-draws-heading").textContent = currentLang === "ru" ? "МОИ РОЗЫГРЫШИ" : "MY DRAWS";
-      document.getElementById("my-draws-sub").textContent = currentLang === "ru" ? "Выбери, каким розыгрышем управлять." : "Choose which draw to manage.";
-      elCreateDrawFromList.textContent = t("createDraw");
+      document.getElementById("my-draws-heading").textContent = currentLang === "ru" ? "ТВОИ ИГРЫ" : "YOUR GAMES";
+      elCreateDrawFromList.innerHTML = currentLang === "ru" ? "Создать<br>новую<br>игру" : "Create<br>new<br>game";
+      elCreateDrawFromList.setAttribute("aria-label", t("createDraw"));
       document.getElementById("back-to-draws-btn").textContent = currentLang === "ru" ? "Мои розыгрыши" : "My draws";
-      elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных розыгрышей." : "You have not created any draws yet.";
+      elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных игр." : "You have not created any games yet.";
 
       elGarlandCap.textContent = t("garlandCap");
       elSlotsCap.textContent = t("slotsCap");
