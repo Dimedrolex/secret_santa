@@ -2387,6 +2387,7 @@
       wishSavePending = false;
       elWishSave.disabled = true;
       elWishSaveStatus.textContent = t("wishSaving");
+      let saveFailed = false;
       try {
         await api("/api/wish", "POST", { init_data: initData, wish_text: valueToSave });
         wishLastSavedValue = valueToSave;
@@ -2397,12 +2398,14 @@
         elWishSaveStatus.textContent = t("wishSaved");
         if (showToastOnSuccess) showToast(t("wishSaved"));
       } catch (err) {
+        saveFailed = true;
         elWishSaveStatus.textContent = t("wishSaveFailed");
         if (showToastOnSuccess) showToast(err.message || t("wishSaveFailed"), true);
       } finally {
         wishSaveInFlight = false;
         elWishSave.disabled = false;
-        if (wishSavePending || elWishInput.value !== wishLastSavedValue) {
+        const changedWhileSaving = elWishInput.value !== valueToSave;
+        if (changedWhileSaving || (!saveFailed && wishSavePending)) {
           wishSavePending = false;
           flushWishSave(false);
         }
