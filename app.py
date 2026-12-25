@@ -73,6 +73,7 @@ def init_game_db() -> None:
     # QR handoff is draw-scoped and stored in Postgres, not in the legacy SQLite schema.
     with open_db() as conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS draw_secret_messages (\n            id BIGSERIAL PRIMARY KEY,\n            draw_id BIGINT NOT NULL REFERENCES draws(id) ON DELETE CASCADE,\n            sender_id BIGINT NOT NULL,\n            receiver_id BIGINT NOT NULL,\n            mime_type TEXT NOT NULL,\n            file_name TEXT,\n            image_blob BYTEA NOT NULL,\n            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n            UNIQUE (draw_id, sender_id)\n        )""")
+        conn.execute("ALTER TABLE public.draw_secret_messages ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ")
         row = conn.execute(
             "SELECT id FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
         ).fetchone()
@@ -630,7 +631,8 @@ async def api_send_secret_message(
                      mime_type = EXCLUDED.mime_type,
                      file_name = EXCLUDED.file_name,
                      image_blob = EXCLUDED.image_blob,
-                     created_at = now()""",
+                     created_at = now(),
+                     seen_at = NULL""",
                 (draw["id"], user_id, receiver_id, body.mime_type, file_name, image_bytes),
             )
             conn.commit()
@@ -663,14 +665,37 @@ async def api_secret_message_state(
             (draw["id"], user_id),
         ).fetchone()
         received = conn.execute(
-            "SELECT created_at FROM draw_secret_messages WHERE draw_id = %s AND receiver_id = %s",
+            "SELECT created_at, seen_at FROM draw_secret_messages WHERE draw_id = %s AND receiver_id = %s",
             (draw["id"], user_id),
         ).fetchone()
     return {
         "sent": sent is not None,
         "received": received is not None,
+        "unread": bool(received and received["seen_at"] is None),
         "received_at": received["created_at"].isoformat() if received and received["created_at"] else None,
     }
+
+
+@app.post("/api/secret-message/seen")
+async def api_mark_secret_message_seen(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
+    with closing(get_db()) as conn:
+        draw = get_draw(conn, code)
+        if not draw or draw["status"] != "drawn":
+            raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
+        conn.execute(
+            """UPDATE draw_secret_messages SET seen_at = COALESCE(seen_at, now())
+               WHERE draw_id = %s AND receiver_id = %s""",
+            (draw["id"], user_id),
+        )
+        conn.commit()
+    return {"ok": True}
 
 
 @app.get("/api/secret-message/image")
