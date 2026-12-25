@@ -1197,7 +1197,6 @@
 
             <div class="card-actions">
               <button id="toggle-blur-btn" class="btn-neon btn-glass" type="button">Скрыть имя</button>
-              <button id="share-invite-btn" class="btn-neon btn-mint" type="button">Пригласить друзей</button>
             </div>
           </div>
         </div>
@@ -1510,7 +1509,6 @@
     const elReceiverName = document.getElementById("receiver-name");
     const elReceiverHandle = document.getElementById("receiver-handle");
     const elToggleBlur = document.getElementById("toggle-blur-btn");
-    const elShareInvite = document.getElementById("share-invite-btn");
     const elSecretTransferPanel = document.getElementById("secret-transfer-panel");
     const elSecretSendBtn = document.getElementById("secret-send-btn");
     const elSecretTitle = document.getElementById("secret-transfer-title");
@@ -1581,7 +1579,6 @@
 
       elBackBadge.textContent = t("backBadge");
       elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
-      elShareInvite.textContent = t("shareInvite");
       elSecretTitle.textContent = t("secretTitle");
       elSecretHint.textContent = t("secretHint");
       elSecretSendBtn.textContent = secretMessageState && secretMessageState.sent ? t("secretReplace") : t("secretSend");
@@ -2630,7 +2627,6 @@
     }
 
     elLobbyInvite.addEventListener("click", shareInviteLink);
-    elShareInvite.addEventListener("click", shareInviteLink);
 
     document.getElementById("view-result-btn").addEventListener("click", () => {
       if (appState && appState.draw_done && appState.receiver) {
