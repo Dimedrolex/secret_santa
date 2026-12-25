@@ -1189,7 +1189,7 @@
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
 
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
-        <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
+        <button id="fallback-draw-btn" class="btn-neon btn-glass" type="button" style="display: none;">Начать игру</button>
         <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
       </div>
     </section>
@@ -1323,10 +1323,10 @@
         drawCompletedTag: "Пакуем подарки",
         drawCompletedHint: "Пары распределены. Самое время готовить подарки!",
         fallbackJoin: "Занять слот",
-        drawBtnTest: "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ (ТЕСТ)",
+        drawBtnTest: "НАЧАТЬ ИГРУ",
         drawBtnStars: (stars) =>
-          stars !== null ? `ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ • ${stars} ★` : "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ",
-        drawMinPlayers: "НУЖНО МИНИМУМ 2 УЧАСТНИКА",
+          stars !== null ? `НАЧАТЬ ИГРУ • ${stars} ★` : "НАЧАТЬ ИГРУ",
+        drawMinPlayers: "НУЖНО 2 УЧАСТНИКА",
         adminTitle: "АДМИНКА ТЕСТА",
         adminCostTest: "ТЕСТ: 0★",
         adminCostStars: (stars) => (stars !== null ? `ЗАПУСК: ${stars}★` : "ЗАПУСК: —★"),
@@ -1405,10 +1405,10 @@
         drawCompletedTag: "Time to wrap gifts",
         drawCompletedHint: "Pairs are ready. Time to prepare the gifts!",
         fallbackJoin: "Claim slot",
-        drawBtnTest: "START DRAW (TEST)",
+        drawBtnTest: "START GAME",
         drawBtnStars: (stars) =>
-          stars !== null ? `START DRAW • ${stars} ★` : "START DRAW",
-        drawMinPlayers: "AT LEAST 2 PLAYERS REQUIRED",
+          stars !== null ? `START GAME • ${stars} ★` : "START GAME",
+        drawMinPlayers: "2 PLAYERS REQUIRED",
         adminTitle: "TEST ADMIN",
         adminCostTest: "TEST: 0★",
         adminCostStars: (stars) => (stars !== null ? `DRAW: ${stars}★` : "DRAW: —★"),
@@ -1981,8 +1981,8 @@
         if (canDraw) {
           tg.MainButton.setText(label);
           tg.MainButton.setParams({
-            color: enoughUsers ? "#FFB800" : "#263047",
-            text_color: enoughUsers ? "#120B00" : "#8E9BB8",
+            color: "#2481CC",
+            text_color: "#FFFFFF",
             is_active: enoughUsers,
             is_visible: true,
           });
