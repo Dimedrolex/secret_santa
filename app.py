@@ -27,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 INDEX_FILE = STATIC_DIR / "index.html"
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://secret-santa-l12v.onrender.com/").strip()
-BOT_USERNAME = os.environ.get("BOT_USERNAME", "").strip().lstrip("@")
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "Your_Secret_Santa_Bot_bot").strip().lstrip("@")
 APP_SHORT_NAME = os.environ.get("APP_SHORT_NAME", "").strip()
 _RESOLVED_BOT_USERNAME = BOT_USERNAME
 

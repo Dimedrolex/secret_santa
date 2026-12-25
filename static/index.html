@@ -6,8 +6,8 @@
   <title>Secret Santa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Lobster&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" /></noscript>
   <!-- YANDEX_METRIKA -->
   <style>
     :root {
@@ -243,6 +243,7 @@
       margin-bottom: 9px;
     }
     .draw-info-line { color: var(--text-main); font-size: 13px; margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .draw-settings-title { font: 400 19px/1.2 "Lobster", cursive; letter-spacing: .02em; text-transform: none; }
     .draw-field {
       width: 100%; margin: 6px 0 9px; padding: 10px 12px;
       border-radius: 12px; border: 1px solid rgba(0,255,194,.22);
@@ -255,7 +256,7 @@
     .draw-field-label { display:block; color:var(--text-muted); font-size:11px; font-weight:700; letter-spacing:.06em; }
     .draw-toggle { display:flex; align-items:center; gap:9px; color:var(--text-main); font-size:12px; margin:8px 0 10px; }
     .draw-wish { margin-top: 12px; padding-top: 12px; border-top:1px solid rgba(255,255,255,.1); }
-    .draw-wish-label { color:var(--neon-mint); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .draw-wish-label { color:var(--neon-mint); font:400 18px/1.2 "Lobster",cursive; letter-spacing:.02em; text-transform:none; }
     .wish-save-status { min-height: 17px; margin-top: 5px; color: var(--text-muted); font-size: 11px; text-align: center; }
     .qr-alert {
       display: none; width: 100%; margin: 0 0 14px; padding: 14px 16px;
@@ -434,6 +435,15 @@
       to { transform: rotate(360deg); }
     }
 
+    .lobby-panel { position:relative; overflow:hidden; padding:20px 17px 18px; border:1px solid rgba(255,184,0,.2); background:radial-gradient(ellipse at 50% -12%,rgba(255,184,0,.12),transparent 48%),linear-gradient(155deg,rgba(24,31,51,.97),rgba(9,14,27,.97) 76%); box-shadow:0 18px 42px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06); }
+    .lobby-panel::after { content:""; position:absolute; left:18px; right:18px; top:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,184,0,.65),rgba(0,255,194,.55),transparent); }
+    .lobby-panel .garland-header:first-child { align-items:center; margin-bottom:8px; }
+    .lobby-panel .garland-header:first-child .section-cap { color:#f3ce83; font:400 20px/1.2 "Lobster",cursive; letter-spacing:.02em; text-transform:none; }
+    .lobby-panel .counter-readout { padding:5px 11px; border:1px solid rgba(0,255,194,.2); border-radius:999px; background:rgba(0,255,194,.055); font-size:17px; }
+    .lobby-panel .garland-header:nth-of-type(2) { margin:2px 0 11px !important; align-items:center; }
+    .lobby-panel .garland-header:nth-of-type(2) .section-cap { font-size:10px; letter-spacing:.12em; color:rgba(226,235,250,.68); }
+    .lobby-panel #lobby-status-tag { padding:5px 10px; border:1px solid rgba(0,255,194,.2); border-radius:999px; background:rgba(0,255,194,.07); }
+
     .garland-header {
       display: flex;
       justify-content: space-between;
@@ -468,11 +478,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 12px;
+      padding: 24px 12px 14px;
       border-radius: 18px;
-      background: rgba(7, 11, 22, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      margin-bottom: 20px;
+      background: linear-gradient(180deg,rgba(255,255,255,.035),rgba(7,11,22,.38));
+      border: 1px solid rgba(255,184,0,.12);
+      margin-bottom: 18px;
       overflow: hidden;
     }
 
@@ -480,19 +490,21 @@
       position: absolute;
       left: 16px;
       right: 16px;
-      top: 50%;
-      height: 2px;
-      background: linear-gradient(90deg, rgba(0,255,194,0.25), rgba(255,184,0,0.25));
-      transform: translateY(-50%);
+      top: 12px;
+      height: 17px;
+      border-top: 2px solid rgba(255,207,126,.5);
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+      background: none;
+      transform: none;
       z-index: 1;
     }
 
     .bulb {
       position: relative;
       z-index: 2;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
+      width: 15px;
+      height: 18px;
+      border-radius: 48% 48% 52% 52%;
       background: #1B243B;
       border: 1.5px solid rgba(255, 255, 255, 0.15);
       transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -533,7 +545,8 @@
       transition: transform 0.25s ease;
     }
 
-    .slot-card.filled {
+    .lobby-panel .slot-card { min-height:100px; border-radius:17px; padding:13px 7px 11px; background:linear-gradient(155deg,rgba(255,255,255,.035),rgba(255,255,255,.012)); border-color:rgba(255,255,255,.09); }
+    .lobby-panel .slot-card.filled {
       background: linear-gradient(155deg, rgba(0, 255, 194, 0.12), rgba(255, 184, 0, 0.06));
       border: 1px solid rgba(0, 255, 194, 0.36);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
@@ -545,7 +558,7 @@
       box-shadow: 0 0 20px rgba(255, 184, 0, 0.18);
     }
 
-    .slot-card.empty {
+    .lobby-panel .slot-card.empty {
       background: rgba(255, 255, 255, 0.025);
       border: 1px dashed rgba(142, 155, 184, 0.28);
     }
@@ -1051,7 +1064,6 @@
 
     <div id="shared-actions-panel" class="shared-actions-panel">
       <div id="draw-info-box" class="draw-info-box" style="display:none;">
-        <h3 id="draw-info-heading">ПРАВИЛА ИГРЫ!</h3>
         <div id="draw-info-title" class="draw-info-line"></div>
         <div id="draw-info-budget" class="draw-info-line"></div>
         <div id="draw-info-rules" class="draw-info-line"></div>
@@ -1082,7 +1094,7 @@
           <label class="draw-field-label" for="draw-rules-input">Подсказки</label>
           <textarea id="draw-rules-input" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
           <label class="draw-toggle"><input id="draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
-          <button id="draw-settings-save" class="btn-neon btn-mint" type="button">Сохранить условия</button>
+          <button id="draw-settings-save" class="btn-neon btn-mint" type="button">ОК</button>
         </div>
       </div>
     </div>
@@ -1148,7 +1160,7 @@
     </section>
 
     <section id="screen-lobby" class="screen">
-      <div class="glass-panel">
+      <div class="glass-panel lobby-panel">
         <div class="garland-header">
           <span id="garland-cap" class="section-cap">ГИРЛЯНДА СБОРА</span>
           <div class="counter-readout"><span id="lobby-now" style="color: var(--neon-mint); font-size: 19px;">0</span> <span>/ <span id="lobby-target">∞</span></span></div>
@@ -1603,16 +1615,15 @@
       elAdminTitle.textContent = t("adminTitle");
       elBtnResetPay.textContent = t("resetPay");
       elBtnResetRound.textContent = t("resetRound");
-      document.getElementById("draw-info-heading").textContent = currentLang === "ru" ? "ПРАВИЛА ИГРЫ!" : "GAME RULES!";
       document.getElementById("wish-editor-label").textContent = currentLang === "ru" ? "МОИ ПОЖЕЛАНИЯ" : "MY WISH";
       document.getElementById("wish-input").placeholder = currentLang === "ru" ? "Что тебе было бы приятно получить?" : "What would you like to receive?";
       document.getElementById("wish-save-btn").textContent = currentLang === "ru" ? "Сохранить пожелание" : "Save wish";
-      document.getElementById("draw-settings-title").textContent = currentLang === "ru" ? "ПРАВИЛА ИГРЫ!" : "GAME RULES!";
+      document.getElementById("draw-settings-title").textContent = currentLang === "ru" ? "НАСТРОЙКИ ИГРЫ" : "GAME SETTINGS";
       document.querySelector('label[for="draw-title-input"]').textContent = currentLang === "ru" ? "Название" : "Title";
       document.querySelector('label[for="draw-budget-input"]').textContent = currentLang === "ru" ? "Бюджет подарка" : "Gift budget";
       document.querySelector('label[for="draw-rules-input"]').textContent = currentLang === "ru" ? "Подсказки" : "Hints";
       document.getElementById("draw-wishes-enabled").parentElement.lastChild.textContent = currentLang === "ru" ? " Разрешить пожелания участников" : " Allow participant wishes";
-      document.getElementById("draw-settings-save").textContent = currentLang === "ru" ? "Сохранить условия" : "Save rules";
+      document.getElementById("draw-settings-save").textContent = currentLang === "ru" ? "ОК" : "Save";
       document.getElementById("receiver-wish-label").textContent = currentLang === "ru" ? "ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ" : "RECIPIENT'S WISH";
 
       elFrontBadge.textContent = t("frontBadge");
