@@ -1585,7 +1585,8 @@
       elSlotsCap.textContent = t("slotsCap");
       elLobbyStatusTag.textContent = t("waiting");
       elLobbyHint.textContent = t("userLobbyHint");
-      elLobbyInvite.textContent = t("shareInvite");
+      elLobbyInvite.setAttribute("aria-label", t("shareInvite"));
+      elLobbyInvite.title = t("shareInvite");
       elFallbackJoin.textContent = t("fallbackJoin");
 
       elAdminTitle.textContent = t("adminTitle");
