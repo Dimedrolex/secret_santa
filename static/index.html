@@ -231,6 +231,21 @@
     .draw-toggle { display:flex; align-items:center; gap:9px; color:var(--text-main); font-size:12px; margin:8px 0 10px; }
     .draw-wish { margin-top: 12px; padding-top: 12px; border-top:1px solid rgba(255,255,255,.1); }
     .draw-wish-label { color:var(--neon-mint); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .wish-save-status { min-height: 17px; margin-top: 5px; color: var(--text-muted); font-size: 11px; text-align: center; }
+    .qr-alert {
+      display: none; width: 100%; margin: 0 0 14px; padding: 14px 16px;
+      border: 1px solid rgba(255,184,0,.75); border-radius: 16px;
+      background: linear-gradient(110deg, rgba(255,184,0,.2), rgba(0,255,194,.12));
+      color: var(--text-main); text-align: left; font: 800 13px Manrope, sans-serif;
+      box-shadow: 0 0 24px rgba(255,184,0,.16); cursor: pointer;
+      animation: qrAlertPulse 2s ease-in-out infinite;
+    }
+    .qr-alert.visible { display: block; }
+    .qr-alert small { display: block; margin-top: 4px; color: var(--text-muted); font: 600 11px Manrope, sans-serif; }
+    @keyframes qrAlertPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(255,184,0,.12); }
+      50% { box-shadow: 0 0 27px rgba(255,184,0,.32); }
+    }
 
 
     .glass-panel {
@@ -975,6 +990,11 @@
       </div>
     </header>
 
+    <button id="qr-alert" class="qr-alert" type="button" aria-live="polite">
+      🎁 <span id="qr-alert-title">Тебе передали QR-код!</span>
+      <small id="qr-alert-hint">Нажми, чтобы открыть и посмотреть его</small>
+    </button>
+
     <div id="shared-actions-panel" class="shared-actions-panel">
       <button id="lobby-invite-btn" class="btn-neon btn-mint" type="button" style="margin-top: 0;">Пригласить друзей</button>
 
@@ -986,6 +1006,7 @@
         <div id="wish-editor" class="draw-wish" style="display:none;">
           <div id="wish-editor-label" class="draw-wish-label">МОИ ПОЖЕЛАНИЯ</div>
           <textarea id="wish-input" class="draw-field" rows="3" maxlength="500" placeholder="Что тебе было бы приятно получить?"></textarea>
+          <div id="wish-save-status" class="wish-save-status" aria-live="polite"></div>
           <button id="wish-save-btn" class="btn-neon btn-glass" type="button">Сохранить пожелание</button>
         </div>
       </div>
@@ -1256,6 +1277,11 @@
         secretReplace: "Заменить QR-код",
         secretSent: "QR-код отправлен анонимно.",
         secretReceived: "Тебе передали QR-код",
+        qrAlertTitle: "Тебе передали QR-код!",
+        qrAlertHint: "Нажми, чтобы открыть и посмотреть его",
+        wishSaving: "Сохраняем пожелание…",
+        wishSaved: "Пожелание сохранено",
+        wishSaveFailed: "Не удалось сохранить. Проверь соединение и повтори.",
         secretSending: "Отправляем QR-код…",
         secretWrongType: "Выбери изображение JPG, PNG или WEBP.",
         secretTooLarge: "Изображение должно быть не больше 5 МБ.",
@@ -1334,6 +1360,11 @@
         secretReplace: "Replace QR code",
         secretSent: "QR code sent anonymously.",
         secretReceived: "You received a QR code",
+        qrAlertTitle: "You've received a QR code!",
+        qrAlertHint: "Tap to open and view it",
+        wishSaving: "Saving your wish…",
+        wishSaved: "Wish saved",
+        wishSaveFailed: "Couldn't save. Check your connection and try again.",
         secretSending: "Sending QR code…",
         secretWrongType: "Choose a JPG, PNG or WEBP image.",
         secretTooLarge: "Image must be no larger than 5 MB.",
@@ -1386,6 +1417,10 @@
     let isPollingLoopActive = false;
     let pollTimeout = null;
     let isOnline = navigator.onLine;
+    let wishSaveTimer = null;
+    let wishSaveInFlight = false;
+    let wishSavePending = false;
+    let wishLastSavedValue = null;
 
     const screens = {
       skeleton: document.getElementById("screen-skeleton"),
@@ -1439,6 +1474,10 @@
     const elWishEditor = document.getElementById("wish-editor");
     const elWishInput = document.getElementById("wish-input");
     const elWishSave = document.getElementById("wish-save-btn");
+    const elWishSaveStatus = document.getElementById("wish-save-status");
+    const elQrAlert = document.getElementById("qr-alert");
+    const elQrAlertTitle = document.getElementById("qr-alert-title");
+    const elQrAlertHint = document.getElementById("qr-alert-hint");
     const elDrawSettingsForm = document.getElementById("draw-settings-form");
     const elDrawTitleInput = document.getElementById("draw-title-input");
     const elDrawBudgetInput = document.getElementById("draw-budget-input");
@@ -1538,6 +1577,8 @@
       elSecretHint.textContent = t("secretHint");
       elSecretSendBtn.textContent = secretMessageState && secretMessageState.sent ? t("secretReplace") : t("secretSend");
       elSecretReceivedLabel.textContent = t("secretReceived");
+      elQrAlertTitle.textContent = t("qrAlertTitle");
+      elQrAlertHint.textContent = t("qrAlertHint");
       document.getElementById("draw-back-menu-btn").textContent = currentLang === "ru" ? "В меню" : "Back to menu";
     }
 
@@ -1941,7 +1982,11 @@
       elDrawInfoBudget.textContent = draw.budget ? (currentLang === "ru" ? "🎁 Бюджет: " : "🎁 Budget: ") + draw.budget : "";
       elDrawInfoRules.textContent = draw.rules ? (currentLang === "ru" ? "📌 Правила: " : "📌 Rules: ") + draw.rules : "";
       elWishEditor.style.display = draw.wishes_enabled && data.me && data.me.is_joined && !data.draw_done ? "block" : "none";
-      if (document.activeElement !== elWishInput) elWishInput.value = draw.my_wish || "";
+      if (document.activeElement !== elWishInput && !wishSaveTimer && !wishSaveInFlight) {
+        elWishInput.value = draw.my_wish || "";
+        wishLastSavedValue = elWishInput.value;
+        elWishSaveStatus.textContent = "";
+      }
       elDrawSettingsForm.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
       document.getElementById("back-to-draws-btn").style.display = data.me && data.me.is_organizer ? "block" : "none";
       if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
@@ -2329,19 +2374,47 @@
       }
     });
 
-    elWishSave.addEventListener("click", async () => {
+    async function flushWishSave(showToastOnSuccess = false) {
       if (!appState || !appState.me || !appState.me.is_joined) return;
-      elWishSave.disabled = true;
-      try {
-        await api("/api/wish", "POST", { init_data: initData, wish_text: elWishInput.value });
-        showToast(currentLang === "ru" ? "Пожелание сохранено" : "Wish saved");
-        await loadState({ silent: true });
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        elWishSave.disabled = false;
+      if (wishSaveTimer) { clearTimeout(wishSaveTimer); wishSaveTimer = null; }
+      if (wishSaveInFlight) { wishSavePending = true; return; }
+      const valueToSave = elWishInput.value;
+      if (valueToSave === wishLastSavedValue) {
+        if (showToastOnSuccess) showToast(t("wishSaved"));
+        return;
       }
+      wishSaveInFlight = true;
+      wishSavePending = false;
+      elWishSave.disabled = true;
+      elWishSaveStatus.textContent = t("wishSaving");
+      try {
+        await api("/api/wish", "POST", { init_data: initData, wish_text: valueToSave });
+        wishLastSavedValue = valueToSave;
+        if (elWishInput.value !== valueToSave || wishSavePending) {
+          wishSavePending = true;
+          return;
+        }
+        elWishSaveStatus.textContent = t("wishSaved");
+        if (showToastOnSuccess) showToast(t("wishSaved"));
+      } catch (err) {
+        elWishSaveStatus.textContent = t("wishSaveFailed");
+        if (showToastOnSuccess) showToast(err.message || t("wishSaveFailed"), true);
+      } finally {
+        wishSaveInFlight = false;
+        elWishSave.disabled = false;
+        if (wishSavePending || elWishInput.value !== wishLastSavedValue) {
+          wishSavePending = false;
+          flushWishSave(false);
+        }
+      }
+    }
+    elWishInput.addEventListener("input", () => {
+      elWishSaveStatus.textContent = t("wishSaving");
+      if (wishSaveTimer) clearTimeout(wishSaveTimer);
+      wishSaveTimer = setTimeout(() => flushWishSave(false), 650);
     });
+    elWishInput.addEventListener("blur", () => { if (wishSaveTimer) flushWishSave(false); });
+    elWishSave.addEventListener("click", () => flushWishSave(true));
 
     elPortalOrb.addEventListener("click", handleJoin);
     elFallbackJoin.addEventListener("click", handleJoin);
@@ -2391,6 +2464,14 @@
       void elReceiverName.offsetWidth;
       elReceiverName.classList.add("focus-in");
     }
+
+    elQrAlert.addEventListener("click", () => {
+      if (!appState || !appState.draw_done || !appState.receiver) return;
+      setActiveScreen("draw");
+      if (!isFlipped) revealCard();
+      else loadSecretMessage(true);
+      haptic("notify", "success");
+    });
 
     let holdRaf = null;
     let holdStart = 0;
@@ -2559,6 +2640,7 @@
     function clearSecretMessageUi() {
       secretMessageState = null;
       secretImageTimestamp = null;
+      elQrAlert.classList.remove("visible");
       elSecretSendBtn.textContent = t("secretSend");
       elSecretTransferStatus.textContent = "";
       elSecretInboxWrap.style.display = "none";
@@ -2583,6 +2665,7 @@
         secretMessageState = state;
         elSecretSendBtn.textContent = state.sent ? t("secretReplace") : t("secretSend");
         elSecretTransferStatus.textContent = state.sent ? t("secretSent") : "";
+        elQrAlert.classList.toggle("visible", Boolean(state.received && state.unread));
         if (state.received) {
           elSecretInboxWrap.style.display = "block";
           elSecretReceivedLabel.textContent = t("secretReceived");
@@ -2598,6 +2681,10 @@
             secretImageUrl = URL.createObjectURL(blob);
             elSecretQrImage.src = secretImageUrl;
             secretImageTimestamp = state.received_at;
+            await api("/api/secret-message/seen", "POST", { init_data: initData });
+            if (secretMessageDrawKey !== drawKey || (activeStartParam || "") !== drawKey) return;
+            secretMessageState = { ...secretMessageState, unread: false };
+            elQrAlert.classList.remove("visible");
           }
         } else {
           elSecretInboxWrap.style.display = "none";
@@ -2612,9 +2699,13 @@
       }
     }
 
-    // Refresh the inbox while the revealed card is open so late QR uploads appear automatically.
+    // Check for incoming QR messages while the drawn game is open, even when
+    // the recipient card is closed or the user is on the lobby screen.
     window.setInterval(() => {
-      if (isFlipped && document.getElementById("screen-draw").classList.contains("active") && !document.hidden) loadSecretMessage();
+      const drawScreenOpen = screens.draw.classList.contains("active") || screens.lobby.classList.contains("active");
+      if (drawScreenOpen && activeStartParam.startsWith("join_") && appState && appState.draw_done && appState.receiver && !document.hidden) {
+        loadSecretMessage();
+      }
     }, 5000);
 
     elSecretSendBtn.addEventListener("click", () => elSecretFileInput.click());
