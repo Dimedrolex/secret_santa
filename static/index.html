@@ -707,16 +707,16 @@
     }
 
     .draw-back-arrow {
-      width: 46px; height: 46px; border-radius: 50%;
+      width: 40px; height: 40px; border-radius: 13px;
       display: inline-flex; align-items: center; justify-content: center;
-      padding: 0; border: 1px solid rgba(0,255,194,.28);
-      background: rgba(0,255,194,.08); color: var(--neon-mint);
-      cursor: pointer; transition: background .2s ease, transform .2s ease, border-color .2s ease;
+      padding: 0; border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.045); color: rgba(255,255,255,.86);
+      cursor: pointer; transition: background .18s ease, transform .18s ease, border-color .18s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .draw-back-arrow svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .draw-back-arrow:active { transform: scale(.94); background: rgba(0,255,194,.16); }
-    .draw-back-arrow:focus-visible { outline: 2px solid var(--neon-mint); outline-offset: 3px; }
+    .draw-back-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .draw-back-arrow:active { transform: scale(.96); background: rgba(255,255,255,.1); }
+    .draw-back-arrow:focus-visible { outline: 2px solid rgba(255,255,255,.55); outline-offset: 3px; }
     .lobby-back-button { margin:0 0 10px 2px; }
     .confirm-modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(3,6,14,.78); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); }
     .confirm-modal-card { width:min(100%,360px); padding:22px 18px 18px; border:1px solid rgba(255,184,0,.32); border-radius:22px; background:linear-gradient(155deg,rgba(25,34,55,.98),rgba(10,15,29,.99)); box-shadow:0 24px 70px rgba(0,0,0,.55); text-align:center; }
@@ -1168,7 +1168,7 @@
     </section>
 
     <section id="screen-lobby" class="screen">
-      <button id="lobby-back-draws-btn" class="draw-back-arrow lobby-back-button" type="button" aria-label="Назад к моим розыгрышам" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <button id="lobby-back-draws-btn" class="draw-back-arrow lobby-back-button" type="button" aria-label="Назад к моим розыгрышам" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button>
       <div class="glass-panel lobby-panel">
         <div class="garland-header">
           <span id="garland-cap" class="section-cap">ГИРЛЯНДА СБОРА</span>
