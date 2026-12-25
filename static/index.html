@@ -2547,8 +2547,11 @@
         activeStartParam = created.start_param;
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
+        hasLoadedOnce = false;
+        setActiveScreen("skeleton");
+        await loadState();
+        if (appState && !appState.draw_done) setActiveScreen("lobby");
         showToast(currentLang === "ru" ? "Розыгрыш создан" : "Draw created");
-        await loadMyDraws();
         haptic("notify", "success");
       } catch (err) {
         showToast(err.message, true);
