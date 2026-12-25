@@ -2703,15 +2703,6 @@
       }
     }
 
-    // Check for incoming QR messages while the drawn game is open, even when
-    // the recipient card is closed or the user is on the lobby screen.
-    window.setInterval(() => {
-      const drawScreenOpen = screens.draw.classList.contains("active") || screens.lobby.classList.contains("active");
-      if (drawScreenOpen && activeStartParam.startsWith("join_") && appState && appState.draw_done && appState.receiver && !document.hidden) {
-        loadSecretMessage();
-      }
-    }, 5000);
-
     elSecretSendBtn.addEventListener("click", () => elSecretFileInput.click());
     elSecretFileInput.addEventListener("change", async () => {
       const file = elSecretFileInput.files && elSecretFileInput.files[0];
