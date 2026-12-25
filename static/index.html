@@ -1711,7 +1711,7 @@
         node.classList.toggle("active", key === name);
       });
       if (elSharedPanel) {
-        elSharedPanel.style.display = name === "draw" ? "none" : "block";
+        elSharedPanel.style.display = name === "lobby" ? "block" : "none";
       }
       if (elLobbyInvite) elLobbyInvite.hidden = name === "draw";
       if (tg && tg.MainButton && name !== "lobby") tg.MainButton.hide();
