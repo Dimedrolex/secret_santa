@@ -682,6 +682,18 @@
       color: var(--neon-mint);
     }
 
+    .draw-back-arrow {
+      width: 46px; height: 46px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0; border: 1px solid rgba(0,255,194,.28);
+      background: rgba(0,255,194,.08); color: var(--neon-mint);
+      cursor: pointer; transition: background .2s ease, transform .2s ease, border-color .2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .draw-back-arrow svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .draw-back-arrow:active { transform: scale(.94); background: rgba(0,255,194,.16); }
+    .draw-back-arrow:focus-visible { outline: 2px solid var(--neon-mint); outline-offset: 3px; }
+
     .draw-stage {
       perspective: 1200px;
       width: 100%;
@@ -1102,16 +1114,15 @@
         </button>
 
         <div class="lobby-note" id="portal-count-hint">В лобби уже собираются участники</div>
-        <button id="create-draw-btn" class="btn-neon btn-glass" type="button">Создать свой розыгрыш</button>
+        <button id="create-draw-btn" class="btn-neon btn-glass" type="button">Новая игра</button>
       </div>
     </section>
 
 
     <section id="screen-draws" class="screen">
       <div class="glass-panel">
-        <div class="draws-heading-row">
-          <h2 class="portal-heading" id="my-draws-heading">ТВОИ ИГРЫ</h2>
-          <button id="create-draw-from-list" class="new-game-bauble" type="button" aria-label="Создать новую игру">Создать<br>новую<br>игру</button>
+        <div class="draws-heading-row" style="justify-content:flex-end;">
+          <button id="create-draw-from-list" class="new-game-bauble" type="button" aria-label="Новая игра">Новая<br>игра</button>
         </div>
         <div id="my-draws-list" class="my-draws-list"></div>
         <div id="my-draws-empty" class="lobby-note" style="display:none; margin-top:16px;">Пока нет созданных игр.</div>
@@ -1141,7 +1152,6 @@
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
         <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Запустить жеребьёвку</button>
         <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
-        <button id="back-to-draws-btn" class="btn-neon btn-glass" type="button" style="margin-top:8px;">Мои розыгрыши</button>
       </div>
     </section>
 
@@ -1224,8 +1234,10 @@
           <img id="secret-qr-image" class="secret-qr-image" alt="QR-код для получения подарка" />
         </div>
       </div>
-      <div style="display:flex; justify-content:center; margin: 14px 0 24px;">
-        <button id="draw-back-menu-btn" class="btn-neon btn-glass" type="button">В меню</button>
+      <div style="display:flex; justify-content:flex-start; margin: 14px 0 24px;">
+        <button id="draw-back-menu-btn" class="draw-back-arrow" type="button" aria-label="Назад" title="Назад">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
       </div>
     </section>
 
@@ -1268,8 +1280,8 @@
         adminLobbyHint: (n, stars) =>
           stars !== null ? `Запуск жеребьёвки (${n} игр.): ${stars} ★.` : `Запуск жеребьёвки (${n} игр.).`,
         userLobbyHint: "Ждём остальных участников и старт от организатора.",
-        drawCompletedTag: "Жеребьёвка завершена",
-        drawCompletedHint: "Пары распределены. Результат жеребьёвки готов.",
+        drawCompletedTag: "Пакуем подарки",
+        drawCompletedHint: "Пары распределены. Самое время готовить подарки!",
         fallbackJoin: "Занять слот",
         drawBtnTest: "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ (ТЕСТ)",
         drawBtnStars: (stars) =>
@@ -1350,8 +1362,8 @@
         adminLobbyHint: (n, stars) =>
           stars !== null ? `Start draw (${n} players): ${stars} ★.` : `Start draw (${n} players).`,
         userLobbyHint: "Waiting for other players and the host to start.",
-        drawCompletedTag: "Draw completed",
-        drawCompletedHint: "Players have been paired. The draw results are ready.",
+        drawCompletedTag: "Time to wrap gifts",
+        drawCompletedHint: "Pairs are ready. Time to prepare the gifts!",
         fallbackJoin: "Claim slot",
         drawBtnTest: "START DRAW (TEST)",
         drawBtnStars: (stars) =>
@@ -1555,10 +1567,8 @@
       elPortalOrbLabel.textContent = t("portalOrb");
       elPortalHint.textContent = t("portalDefaultHint");
       elCreateDraw.textContent = t("createDraw");
-      document.getElementById("my-draws-heading").textContent = currentLang === "ru" ? "ТВОИ ИГРЫ" : "YOUR GAMES";
-      elCreateDrawFromList.innerHTML = currentLang === "ru" ? "Создать<br>новую<br>игру" : "Create<br>new<br>game";
-      elCreateDrawFromList.setAttribute("aria-label", t("createDraw"));
-      document.getElementById("back-to-draws-btn").textContent = currentLang === "ru" ? "Мои розыгрыши" : "My draws";
+      elCreateDrawFromList.innerHTML = currentLang === "ru" ? "Новая<br>игра" : "New<br>game";
+      elCreateDrawFromList.setAttribute("aria-label", currentLang === "ru" ? "Новая игра" : "New game");
       elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных игр." : "You have not created any games yet.";
 
       elGarlandCap.textContent = t("garlandCap");
@@ -1598,7 +1608,8 @@
       elSecretReceivedLabel.textContent = t("secretReceived");
       elQrAlertTitle.textContent = t("qrAlertTitle");
       elQrAlertHint.textContent = t("qrAlertHint");
-      document.getElementById("draw-back-menu-btn").textContent = currentLang === "ru" ? "В меню" : "Back to menu";
+      document.getElementById("draw-back-menu-btn").setAttribute("aria-label", currentLang === "ru" ? "Назад" : "Back");
+      document.getElementById("draw-back-menu-btn").title = currentLang === "ru" ? "Назад" : "Back";
     }
 
     function setLanguage(lang) {
@@ -1639,6 +1650,8 @@
       if (elSharedPanel) {
         elSharedPanel.style.display = name === "draw" ? "none" : "block";
       }
+      if (tg && tg.MainButton && name !== "lobby") tg.MainButton.hide();
+      if (tg && tg.MainButton && name === "lobby" && appState) updateMainButton(appState);
     }
 
     const snowCanvas = document.getElementById("snow-canvas");
@@ -2007,7 +2020,6 @@
         elWishSaveStatus.textContent = "";
       }
       elDrawSettingsForm.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
-      document.getElementById("back-to-draws-btn").style.display = data.me && data.me.is_organizer ? "block" : "none";
       if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
       if (document.activeElement !== elDrawBudgetInput) elDrawBudgetInput.value = draw.budget || "";
       if (document.activeElement !== elDrawRulesInput) elDrawRulesInput.value = draw.rules || "";
@@ -2647,8 +2659,6 @@
         if (tg && tg.HapticFeedback) haptic("select");
       }
     });
-
-    document.getElementById("back-to-draws-btn").addEventListener("click", () => loadMyDraws());
 
     document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
       // Возвращаемся к лобби, не меняя сохранённый результат жеребьёвки.
