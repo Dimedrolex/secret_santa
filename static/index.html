@@ -6,7 +6,7 @@
   <title>Secret Santa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Lobster&family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" /></noscript>
   <!-- YANDEX_METRIKA -->
   <style>
@@ -243,7 +243,7 @@
       margin-bottom: 9px;
     }
     .draw-info-line { color: var(--text-main); font-size: 13px; margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .draw-settings-title { font: 400 19px/1.2 "Lobster", cursive; letter-spacing: .02em; text-transform: none; }
+    .draw-settings-title { font: 700 13px/1.3 "Space Grotesk", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
     .draw-field {
       width: 100%; margin: 6px 0 9px; padding: 10px 12px;
       border-radius: 12px; border: 1px solid rgba(0,255,194,.22);
@@ -256,7 +256,7 @@
     .draw-field-label { display:block; color:var(--text-muted); font-size:11px; font-weight:700; letter-spacing:.06em; }
     .draw-toggle { display:flex; align-items:center; gap:9px; color:var(--text-main); font-size:12px; margin:8px 0 10px; }
     .draw-wish { margin-top: 12px; padding-top: 12px; border-top:1px solid rgba(255,255,255,.1); }
-    .draw-wish-label { color:var(--neon-mint); font:400 18px/1.2 "Lobster",cursive; letter-spacing:.02em; text-transform:none; }
+    .draw-wish-label { color:var(--neon-mint); font:700 12px/1.3 "Space Grotesk",sans-serif; letter-spacing:.08em; text-transform:uppercase; }
     .wish-save-status { min-height: 17px; margin-top: 5px; color: var(--text-muted); font-size: 11px; text-align: center; }
     .qr-alert {
       display: none; width: 100%; margin: 0 0 14px; padding: 14px 16px;
@@ -438,7 +438,7 @@
     .lobby-panel { position:relative; overflow:hidden; padding:20px 17px 18px; border:1px solid rgba(255,184,0,.2); background:radial-gradient(ellipse at 50% -12%,rgba(255,184,0,.12),transparent 48%),linear-gradient(155deg,rgba(24,31,51,.97),rgba(9,14,27,.97) 76%); box-shadow:0 18px 42px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06); }
     .lobby-panel::after { content:""; position:absolute; left:18px; right:18px; top:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,184,0,.65),rgba(0,255,194,.55),transparent); }
     .lobby-panel .garland-header:first-child { align-items:center; margin-bottom:8px; }
-    .lobby-panel .garland-header:first-child .section-cap { color:#f3ce83; font:400 20px/1.2 "Lobster",cursive; letter-spacing:.02em; text-transform:none; }
+    .lobby-panel .garland-header:first-child .section-cap { color:#f3ce83; font:700 12px/1.3 "Space Grotesk",sans-serif; letter-spacing:.12em; text-transform:uppercase; }
     .lobby-panel .counter-readout { padding:5px 11px; border:1px solid rgba(0,255,194,.2); border-radius:999px; background:rgba(0,255,194,.055); font-size:17px; }
     .lobby-panel .garland-header:nth-of-type(2) { margin:2px 0 11px !important; align-items:center; }
     .lobby-panel .garland-header:nth-of-type(2) .section-cap { font-size:10px; letter-spacing:.12em; color:rgba(226,235,250,.68); }
@@ -716,6 +716,13 @@
     .draw-back-arrow svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .draw-back-arrow:active { transform: scale(.94); background: rgba(0,255,194,.16); }
     .draw-back-arrow:focus-visible { outline: 2px solid var(--neon-mint); outline-offset: 3px; }
+    .lobby-back-button { margin:0 0 10px 2px; }
+    .confirm-modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(3,6,14,.78); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); }
+    .confirm-modal-card { width:min(100%,360px); padding:22px 18px 18px; border:1px solid rgba(255,184,0,.32); border-radius:22px; background:linear-gradient(155deg,rgba(25,34,55,.98),rgba(10,15,29,.99)); box-shadow:0 24px 70px rgba(0,0,0,.55); text-align:center; }
+    .confirm-modal-title { color:var(--neon-amber); font:700 16px/1.3 "Space Grotesk",sans-serif; }
+    .confirm-modal-message { margin:9px 0 19px; color:var(--text-muted); font-size:13px; line-height:1.5; }
+    .confirm-modal-actions { display:flex; gap:10px; }
+    .confirm-modal-actions button { flex:1; min-width:0; margin:0; }
 
     .draw-stage {
       perspective: 1200px;
@@ -1064,6 +1071,7 @@
 
     <div id="shared-actions-panel" class="shared-actions-panel">
       <div id="draw-info-box" class="draw-info-box" style="display:none;">
+        <div id="draw-info-heading" class="draw-info-heading">ПРАВИЛА ИГРЫ</div>
         <div id="draw-info-title" class="draw-info-line"></div>
         <div id="draw-info-budget" class="draw-info-line"></div>
         <div id="draw-info-rules" class="draw-info-line"></div>
@@ -1160,6 +1168,7 @@
     </section>
 
     <section id="screen-lobby" class="screen">
+      <button id="lobby-back-draws-btn" class="draw-back-arrow lobby-back-button" type="button" aria-label="Назад к моим розыгрышам" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
       <div class="glass-panel lobby-panel">
         <div class="garland-header">
           <span id="garland-cap" class="section-cap">ГИРЛЯНДА СБОРА</span>
@@ -1271,6 +1280,7 @@
       </div>
     </section>
 
+    <div id="delete-draw-modal" class="confirm-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="delete-draw-title"><div class="confirm-modal-card"><div id="delete-draw-title" class="confirm-modal-title">Удалить розыгрыш?</div><div id="delete-draw-message" class="confirm-modal-message">Он исчезнет из списка, а старая ссылка перестанет работать.</div><div class="confirm-modal-actions"><button id="delete-draw-cancel" class="btn-neon btn-glass" type="button">Отмена</button><button id="delete-draw-confirm" class="btn-neon btn-amber" type="button">Удалить</button></div></div></div>
     <div id="status-toast" class="status-toast"></div>
   </div>
 
@@ -1510,6 +1520,27 @@
     const elPortalOrbLabel = document.getElementById("portal-orb-label");
     const elPortalHint = document.getElementById("portal-count-hint");
     const elCreateDraw = document.getElementById("create-draw-btn");
+    const elDeleteDrawModal = document.getElementById("delete-draw-modal");
+    const elDeleteDrawConfirm = document.getElementById("delete-draw-confirm");
+    const elDeleteDrawCancel = document.getElementById("delete-draw-cancel");
+    let deleteDrawResolver = null;
+    function askDeleteDraw() {
+      document.getElementById("delete-draw-title").textContent = currentLang === "ru" ? "Удалить розыгрыш?" : "Delete this draw?";
+      document.getElementById("delete-draw-message").textContent = currentLang === "ru" ? "Он исчезнет из списка, а старая ссылка перестанет работать." : "It will disappear from your list and its invite link will stop working.";
+      elDeleteDrawConfirm.textContent = currentLang === "ru" ? "Удалить" : "Delete";
+      elDeleteDrawCancel.textContent = currentLang === "ru" ? "Отмена" : "Cancel";
+      elDeleteDrawModal.style.display = "flex";
+      return new Promise(resolve => { deleteDrawResolver = resolve; });
+    }
+    function closeDeleteDrawModal(result) {
+      elDeleteDrawModal.style.display = "none";
+      if (deleteDrawResolver) { const resolve = deleteDrawResolver; deleteDrawResolver = null; resolve(result); }
+    }
+    elDeleteDrawConfirm.addEventListener("click", () => closeDeleteDrawModal(true));
+    elDeleteDrawCancel.addEventListener("click", () => closeDeleteDrawModal(false));
+    elDeleteDrawModal.addEventListener("click", event => { if (event.target === elDeleteDrawModal) closeDeleteDrawModal(false); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && elDeleteDrawModal.style.display !== "none") closeDeleteDrawModal(false); });
+
     const elMyDrawsList = document.getElementById("my-draws-list");
     const elMyDrawsEmpty = document.getElementById("my-draws-empty");
     const elCreateDrawFromList = document.getElementById("create-draw-from-list");
@@ -2229,9 +2260,7 @@
           deleteButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>';
           deleteButton.addEventListener("click", async () => {
             if (deleteButton.disabled) return;
-            const confirmed = window.confirm(currentLang === "ru"
-              ? "Удалить этот розыгрыш? Он исчезнет из списка, а старая ссылка перестанет работать."
-              : "Delete this draw? It will disappear from your list and its invite link will stop working.");
+            const confirmed = await askDeleteDraw();
             if (!confirmed) return;
             deleteButton.disabled = true;
             const previousStartParam = activeStartParam;
@@ -2696,6 +2725,12 @@
         setActiveScreen("draw");
         if (tg && tg.HapticFeedback) haptic("select");
       }
+    });
+
+    document.getElementById("lobby-back-draws-btn").addEventListener("click", async () => {
+      setActiveScreen("draws");
+      await loadMyDraws();
+      if (tg && tg.HapticFeedback) haptic("select");
     });
 
     document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
