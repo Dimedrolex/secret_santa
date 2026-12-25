@@ -143,6 +143,13 @@
       gap: 8px;
     }
 
+    .header-controls { display:flex; align-items:center; justify-content:center; gap:9px; }
+    .header-invite-btn { width:34px; height:34px; display:flex; align-items:center; justify-content:center; padding:0; border:1px solid rgba(0,255,194,.34); border-radius:50%; background:rgba(0,255,194,.09); color:var(--neon-mint); cursor:pointer; transition:transform .18s ease,background .18s ease,box-shadow .18s ease; }
+    .header-invite-btn:active { transform:scale(.92); background:rgba(0,255,194,.2); }
+    .header-invite-btn:focus-visible { outline:2px solid var(--neon-mint); outline-offset:3px; }
+    .header-invite-btn svg { width:17px; height:17px; }
+    .header-invite-btn[hidden] { display:none; }
+
     .hero-title {
       font-family: "Space Grotesk", sans-serif;
       font-size: 30px;
@@ -1023,9 +1030,14 @@
   <div class="app-shell">
     <header class="hero-header">
       <h1 class="hero-title">SECRET SANTA</h1>
-      <div class="lang-switch" role="group" aria-label="Language switch">
-        <button id="lang-btn-ru" class="lang-btn active" type="button">RU</button>
-        <button id="lang-btn-en" class="lang-btn" type="button">EN</button>
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button id="lang-btn-ru" class="lang-btn active" type="button">RU</button>
+          <button id="lang-btn-en" class="lang-btn" type="button">EN</button>
+        </div>
+        <button id="lobby-invite-btn" class="header-invite-btn" type="button" aria-label="Пригласить друзей" title="Пригласить друзей">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -1035,8 +1047,6 @@
     </button>
 
     <div id="shared-actions-panel" class="shared-actions-panel">
-      <button id="lobby-invite-btn" class="btn-neon btn-mint" type="button" style="margin-top: 0;">Пригласить друзей</button>
-
       <div id="draw-info-box" class="draw-info-box" style="display:none;">
         <h3 id="draw-info-heading">ПРАВИЛА ИГРЫ!</h3>
         <div id="draw-info-title" class="draw-info-line"></div>
@@ -1650,6 +1660,7 @@
       if (elSharedPanel) {
         elSharedPanel.style.display = name === "draw" ? "none" : "block";
       }
+      if (elLobbyInvite) elLobbyInvite.hidden = name === "draw";
       if (tg && tg.MainButton && name !== "lobby") tg.MainButton.hide();
       if (tg && tg.MainButton && name === "lobby" && appState) updateMainButton(appState);
     }
