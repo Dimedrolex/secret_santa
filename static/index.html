@@ -1189,7 +1189,7 @@
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
 
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
-        <button id="fallback-draw-btn" class="btn-neon btn-glass" type="button" style="display: none;">Начать игру</button>
+        <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Начать игру</button>
         <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
       </div>
     </section>
@@ -1323,9 +1323,9 @@
         drawCompletedTag: "Пакуем подарки",
         drawCompletedHint: "Пары распределены. Самое время готовить подарки!",
         fallbackJoin: "Занять слот",
-        drawBtnTest: "НАЧАТЬ ИГРУ",
+        drawBtnTest: "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ",
         drawBtnStars: (stars) =>
-          stars !== null ? `НАЧАТЬ ИГРУ • ${stars} ★` : "НАЧАТЬ ИГРУ",
+          stars !== null ? `ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ • ${stars} ★` : "ЗАПУСТИТЬ ЖЕРЕБЬЁВКУ",
         drawMinPlayers: "НУЖНО 2 УЧАСТНИКА",
         adminTitle: "АДМИНКА ТЕСТА",
         adminCostTest: "ТЕСТ: 0★",
@@ -1405,9 +1405,9 @@
         drawCompletedTag: "Time to wrap gifts",
         drawCompletedHint: "Pairs are ready. Time to prepare the gifts!",
         fallbackJoin: "Claim slot",
-        drawBtnTest: "START GAME",
+        drawBtnTest: "DRAW THE PAIRS",
         drawBtnStars: (stars) =>
-          stars !== null ? `START GAME • ${stars} ★` : "START GAME",
+          stars !== null ? `DRAW THE PAIRS • ${stars} ★` : "DRAW THE PAIRS",
         drawMinPlayers: "2 PLAYERS REQUIRED",
         adminTitle: "TEST ADMIN",
         adminCostTest: "TEST: 0★",
@@ -1981,8 +1981,8 @@
         if (canDraw) {
           tg.MainButton.setText(label);
           tg.MainButton.setParams({
-            color: "#2481CC",
-            text_color: "#FFFFFF",
+            color: "#FFB800",
+            text_color: "#160D00",
             is_active: enoughUsers,
             is_visible: true,
           });
