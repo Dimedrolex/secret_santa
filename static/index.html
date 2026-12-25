@@ -1189,7 +1189,6 @@
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
 
         <button id="fallback-join-btn" class="btn-neon btn-mint" type="button" style="display: none;">Занять слот</button>
-        <button id="fallback-draw-btn" class="btn-neon btn-amber" type="button" style="display: none;">Начать игру</button>
         <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
       </div>
     </section>
@@ -1555,7 +1554,6 @@
     const elLobbyHint = document.getElementById("lobby-hint");
     const elLobbyInvite = document.getElementById("lobby-invite-btn");
     const elFallbackJoin = document.getElementById("fallback-join-btn");
-    const elFallbackDraw = document.getElementById("fallback-draw-btn");
 
     const elLobbyAdminBox = document.getElementById("lobby-admin-box");
     const elAdminTitle = document.getElementById("admin-title");
@@ -1969,49 +1967,8 @@
       elBtnToggleBypass.classList.toggle("on", testBypassActive);
     }
 
-    function updateMainButton(data) {
-      const canDraw = Boolean(data && !data.draw_done && data.me && data.me.is_organizer);
-      const enoughUsers = Boolean(data && data.participants_count >= 2);
-      const stars = getServerDrawStars(data);
-      const label = data && data.me && data.me.is_admin && testBypassActive
-        ? t("drawBtnTest")
-        : t("drawBtnStars", stars);
-      const showDrawButton = canDraw && enoughUsers;
-
-      if (tg && tg.MainButton) {
-        if (showDrawButton) {
-          tg.MainButton.setText(label);
-          tg.MainButton.setParams({
-            color: "#FFB800",
-            text_color: "#160D00",
-            is_active: true,
-            is_visible: true,
-          });
-          elFallbackDraw.style.display = "none";
-        } else {
-          tg.MainButton.hide();
-          elFallbackDraw.style.display = "none";
-        }
-      } else {
-        elFallbackDraw.style.display = showDrawButton ? "block" : "none";
-        elFallbackDraw.textContent = label;
-        elFallbackDraw.disabled = false;
-      }
-    }
-
-    if (tg && tg.MainButton) {
-      tg.MainButton.onClick(() => {
-        if (
-          appState &&
-          appState.me &&
-          appState.me.is_organizer &&
-          !appState.draw_done &&
-          appState.participants_count >= 2 &&
-          !isDrawing
-        ) {
-          handleDraw();
-        }
-      });
+    function updateMainButton() {
+      if (tg && tg.MainButton) tg.MainButton.hide();
     }
 
     function renderGarland(nowCount) {
@@ -2345,7 +2302,6 @@
       if (tg && tg.MainButton) {
         try { tg.MainButton.hideProgress(); } catch (_) {}
       }
-      elFallbackDraw.disabled = false;
     }
 
     async function runDrawRequest() {
@@ -2359,7 +2315,6 @@
       if (!initData || isDrawing) return;
       isDrawing = true;
       if (tg && tg.MainButton) tg.MainButton.showProgress();
-      elFallbackDraw.disabled = true;
       showToast("");
 
       try {
@@ -2533,7 +2488,6 @@
  
     elPortalOrb.addEventListener("click", handleJoin);
     elFallbackJoin.addEventListener("click", handleJoin);
-    elFallbackDraw.addEventListener("click", handleDraw);
 
     async function createDraw() {
       if (!initData || elCreateDraw.disabled) return;
