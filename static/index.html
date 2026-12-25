@@ -1973,17 +1973,18 @@
       const canDraw = Boolean(data && !data.draw_done && data.me && data.me.is_organizer);
       const enoughUsers = Boolean(data && data.participants_count >= 2);
       const stars = getServerDrawStars(data);
-      const label = enoughUsers
-        ? (data.me && data.me.is_admin && testBypassActive ? t("drawBtnTest") : t("drawBtnStars", stars))
-        : t("drawMinPlayers");
+      const label = data && data.me && data.me.is_admin && testBypassActive
+        ? t("drawBtnTest")
+        : t("drawBtnStars", stars);
+      const showDrawButton = canDraw && enoughUsers;
 
       if (tg && tg.MainButton) {
-        if (canDraw) {
+        if (showDrawButton) {
           tg.MainButton.setText(label);
           tg.MainButton.setParams({
             color: "#FFB800",
             text_color: "#160D00",
-            is_active: enoughUsers,
+            is_active: true,
             is_visible: true,
           });
           elFallbackDraw.style.display = "none";
@@ -1992,9 +1993,9 @@
           elFallbackDraw.style.display = "none";
         }
       } else {
-        elFallbackDraw.style.display = canDraw ? "block" : "none";
+        elFallbackDraw.style.display = showDrawButton ? "block" : "none";
         elFallbackDraw.textContent = label;
-        elFallbackDraw.disabled = !enoughUsers;
+        elFallbackDraw.disabled = false;
       }
     }
 
