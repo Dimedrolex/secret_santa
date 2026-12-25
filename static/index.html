@@ -194,8 +194,11 @@
 
 
     .my-draws-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    .my-draw-row { display:flex; align-items:stretch; gap:8px; padding:6px; border-radius:16px; border:1px solid rgba(0,255,194,.24); background:rgba(7,11,22,.62); }
-    .my-draw-item { flex:1; min-width:0; text-align:left; padding:9px; border:0; border-radius:11px; background:transparent; color:var(--text-main); cursor:pointer; }
+    .my-draw-row { position:relative; display:flex; align-items:stretch; gap:8px; padding:6px; border-radius:16px; border:1px solid rgba(0,255,194,.3); background:radial-gradient(circle at 12% 18%, rgba(255,255,255,.42) 0 1px, transparent 1.8px),radial-gradient(circle at 82% 78%, rgba(255,255,255,.3) 0 1px, transparent 1.8px),rgba(7,11,22,.72); overflow:hidden; box-shadow:inset 0 0 16px rgba(0,255,194,.035); }
+    .my-draw-row::before, .my-draw-row::after { position:absolute; z-index:2; pointer-events:none; font-size:13px; line-height:1; opacity:.62; }
+    .my-draw-row::before { content:"❄"; left:10px; top:10px; color:#dffcf6; }
+    .my-draw-row::after { content:"🎄"; right:56px; top:9px; font-size:12px; }
+    .my-draw-item { position:relative; z-index:1; flex:1; min-width:0; text-align:left; padding:9px 30px 9px 26px; border:0; border-radius:11px; background:transparent; color:var(--text-main); cursor:pointer; }
     .my-draw-item:active { background:rgba(255,255,255,.04); }
     .my-draw-name { display:block; font-size:14px; font-weight:800; overflow-wrap:anywhere; }
     .my-draw-meta { display:block; margin-top:5px; font-size:11px; color:var(--text-muted); }
@@ -2140,8 +2143,16 @@
           meta.className = "my-draw-meta";
           const status = draw.status === "drawn"
             ? (currentLang === "ru" ? "Жеребьёвка проведена" : "Draw completed")
-            : (currentLang === "ru" ? "Сбор участников" : "Collecting participants");
-          meta.textContent = status + " · " + draw.participants_count + (currentLang === "ru" ? " участников" : " participants");
+            : (currentLang === "ru" ? "Ждём участников" : "Waiting for participants");
+          const participantCount = Number(draw.participants_count) || 0;
+          const countMod100 = participantCount % 100;
+          const countMod10 = participantCount % 10;
+          const participantWord = countMod100 >= 11 && countMod100 <= 14
+            ? "участников"
+            : countMod10 === 1 ? "участник"
+            : countMod10 >= 2 && countMod10 <= 4 ? "участника"
+            : "участников";
+          meta.textContent = status + " · " + participantCount + (currentLang === "ru" ? " " + participantWord : " participants");
           button.append(name, meta);
           button.addEventListener("click", async () => {
             activeStartParam = draw.start_param;
