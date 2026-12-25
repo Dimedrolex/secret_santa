@@ -2695,7 +2695,44 @@
         showToast(t("inviteCopyErr"), true);
         return;
       }
+
       const inviteText = t("shareText");
+      const textToCopy = `${inviteText} ${inviteUrl}`;
+      let copied = false;
+
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(textToCopy);
+          copied = true;
+        }
+      } catch (_) {}
+
+      if (!copied) {
+        const temp = document.createElement("textarea");
+        temp.value = textToCopy;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.top = "0";
+        temp.style.left = "-9999px";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        temp.setSelectionRange(0, temp.value.length);
+        try {
+          copied = document.execCommand("copy");
+        } catch (_) {
+          copied = false;
+        }
+        temp.remove();
+      }
+
+      if (copied) {
+        showToast(t("inviteCopied"));
+        setTimeout(() => showToast(""), 2000);
+        return;
+      }
+
       if (tg && typeof tg.openTelegramLink === "function") {
         const shareLink =
           "https://t.me/share/url?url=" +
@@ -2705,13 +2742,8 @@
         tg.openTelegramLink(shareLink);
         return;
       }
-      try {
-        await navigator.clipboard.writeText(`${inviteText} ${inviteUrl}`);
-        showToast(t("inviteCopied"));
-        setTimeout(() => showToast(""), 2000);
-      } catch (_) {
-        showToast(t("inviteCopyErr"), true);
-      }
+
+      showToast(t("inviteCopyErr"), true);
     }
 
     elLobbyInvite.addEventListener("click", shareInviteLink);
