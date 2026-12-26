@@ -1663,7 +1663,7 @@
 
     <div id="create-draw-modal" class="confirm-modal create-draw-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="create-draw-title">
       <div class="confirm-modal-card create-draw-card">
-        <div id="create-draw-title" class="confirm-modal-title">Правила розыгрыша</div>
+        <div id="create-draw-title" class="confirm-modal-title">Правила</div>
         <label class="draw-field-label" for="new-draw-title">Название</label>
         <input id="new-draw-title" class="draw-field" maxlength="80" value="Тайный Санта" />
         <label class="draw-field-label" for="new-draw-budget">Бюджет подарка</label>
@@ -2916,7 +2916,7 @@
     elFallbackJoin.addEventListener("click", handleJoin);
 
     function openCreateRules() {
-      elCreateDrawTitle.textContent = currentLang === "ru" ? "Правила розыгрыша" : "Draw rules";
+      elCreateDrawTitle.textContent = currentLang === "ru" ? "Правила" : "Rules";
       elCreateDrawCancel.textContent = currentLang === "ru" ? "Отмена" : "Cancel";
       elCreateDrawConfirm.textContent = currentLang === "ru" ? "Подтвердить и создать" : "Confirm and create";
       elCreateDrawModal.style.display = "flex";
