@@ -482,56 +482,15 @@
       font-size: 14px;
     }
 
-    .garland-bar {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 24px 12px 14px;
-      border-radius: 18px;
-      background: linear-gradient(180deg,rgba(255,255,255,.035),rgba(7,11,22,.38));
-      border: 1px solid rgba(255,184,0,.12);
-      margin-bottom: 18px;
-      overflow: hidden;
-    }
-
-    .garland-wire {
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      top: 12px;
-      height: 17px;
-      border-top: 2px solid rgba(255,207,126,.5);
-      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-      background: none;
-      transform: none;
-      z-index: 1;
-    }
-
-    .bulb {
-      position: relative;
-      z-index: 2;
-      width: 15px;
-      height: 18px;
-      border-radius: 48% 48% 52% 52%;
-      background: #1B243B;
-      border: 1.5px solid rgba(255, 255, 255, 0.15);
-      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .bulb.lit-mint {
-      background: var(--neon-mint);
-      border-color: #FFFFFF;
-      box-shadow: 0 0 12px var(--neon-mint), 0 0 24px rgba(0, 255, 194, 0.65);
-      transform: scale(1.15);
-    }
-
-    .bulb.lit-amber {
-      background: var(--neon-amber);
-      border-color: #FFFFFF;
-      box-shadow: 0 0 12px var(--neon-amber), 0 0 24px rgba(255, 184, 0, 0.65);
-      transform: scale(1.15);
-    }
+    .garland-bar { position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:5px; min-height:66px; padding:18px 10px 10px; margin-bottom:18px; border:1px solid rgba(255,184,0,.13); border-radius:18px; overflow:hidden; background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.055),transparent 68%),linear-gradient(180deg,rgba(255,255,255,.025),rgba(7,11,22,.34)); }
+    .garland-wire { position:absolute; z-index:0; left:12px; right:12px; top:7px; height:25px; border-top:2px solid #9a8057; border-radius:0 0 50% 50% / 0 0 100% 100%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.8)); pointer-events:none; }
+    .bulb { position:relative; z-index:1; flex:0 1 17px; width:17px; height:27px; margin-top:7px; border:1px solid rgba(255,255,255,.17); border-radius:48% 48% 46% 46% / 38% 38% 62% 62%; background:radial-gradient(ellipse at 34% 23%,rgba(255,255,255,.22),transparent 28%),linear-gradient(145deg,#394052,#151c2c 72%); box-shadow:inset -2px -3px 5px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.25); transition:background .35s ease,box-shadow .35s ease,transform .35s ease; }
+    .bulb::before { content:""; position:absolute; left:4px; right:4px; top:-6px; height:7px; border-radius:2px 2px 1px 1px; background:repeating-linear-gradient(180deg,#c9b17e 0 1px,#75613f 1px 2px); box-shadow:0 1px 2px rgba(0,0,0,.5); }
+    .bulb::after { content:""; position:absolute; left:3px; top:4px; width:4px; height:10px; border-radius:50%; background:rgba(255,255,255,.42); filter:blur(.4px); }
+    .bulb.lit-mint { background:radial-gradient(ellipse at 34% 23%,#fff 0%,#cafff1 13%,#00ffc2 48%,#087b65 100%); border-color:#cafff1; box-shadow:0 0 8px rgba(0,255,194,.9),0 0 18px rgba(0,255,194,.55),inset -2px -3px 5px rgba(0,0,0,.2); transform:translateY(1px) scale(1.08); }
+    .bulb.lit-amber { background:radial-gradient(ellipse at 34% 23%,#fff8d8 0%,#ffe9a0 13%,#ffb800 48%,#98600b 100%); border-color:#ffe9a0; box-shadow:0 0 8px rgba(255,184,0,.9),0 0 18px rgba(255,184,0,.5),inset -2px -3px 5px rgba(0,0,0,.2); transform:translateY(1px) scale(1.08); }
+    .bulb.lit-rose { background:radial-gradient(ellipse at 34% 23%,#fff0f3 0%,#ffb7c5 15%,#ff4d6d 55%,#8e2038 100%); border-color:#ffd4dd; box-shadow:0 0 8px rgba(255,77,109,.85),0 0 18px rgba(255,77,109,.45); transform:translateY(1px) scale(1.08); }
+    .bulb.lit-blue { background:radial-gradient(ellipse at 34% 23%,#eefaff 0%,#b5eaff 15%,#54bfff 55%,#1d4f8d 100%); border-color:#d9f5ff; box-shadow:0 0 8px rgba(84,191,255,.85),0 0 18px rgba(84,191,255,.45); transform:translateY(1px) scale(1.08); }
 
     .slots-grid {
       display: grid;
@@ -725,9 +684,6 @@
     .draw-back-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .draw-back-arrow:active { transform: scale(.96); background: rgba(255,255,255,.1); }
     .draw-back-arrow:focus-visible { outline: 2px solid rgba(255,255,255,.55); outline-offset: 3px; }
-    .draw-screen-nav { display:flex; justify-content:flex-start; margin:0 auto 8px; max-width:340px; }
-    .draw-screen-nav .draw-back-arrow { width:34px; height:34px; border-radius:11px; }
-    .draw-screen-nav .draw-back-arrow svg { width:18px; height:18px; }
     .lobby-back-button { margin:0 0 10px 2px; }
     .confirm-modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(3,6,14,.78); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); }
     .confirm-modal-card { width:min(100%,360px); padding:22px 18px 18px; border:1px solid rgba(255,184,0,.32); border-radius:22px; background:linear-gradient(155deg,rgba(25,34,55,.98),rgba(10,15,29,.99)); box-shadow:0 24px 70px rgba(0,0,0,.55); text-align:center; }
@@ -961,19 +917,13 @@
     }
 
 
-    .secret-transfer-panel { max-width: 340px; margin: 14px auto 0; text-align: center; }
-    .secret-send-icon-button {
-      display: flex; align-items: center; justify-content: center;
-      width: 58px; height: 58px; margin: 10px auto 0; padding: 0;
-      border: 0; border-radius: 50%; cursor: pointer;
-      background: linear-gradient(145deg, #00FFC2, #00C999);
-      color: #06121A; box-shadow: 0 6px 22px rgba(0,255,194,.28);
-      transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease;
-    }
-    .secret-send-icon-button svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .secret-send-icon-button:active { transform: scale(.92); }
-    .secret-send-icon-button:disabled { opacity: .45; cursor: not-allowed; }
-    .secret-send-icon-button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .draw-result-section { max-width:360px; margin:16px auto 0; }
+    .draw-result-section .draw-stage { margin-top:0; }
+    .secret-transfer-panel { max-width:340px; margin:12px auto 0; text-align:center; }
+    .secret-send-button { display:block; width:100%; min-height:48px; margin:10px auto 0; padding:12px 16px; border:1px solid rgba(190,255,239,.8); border-radius:15px; background:linear-gradient(115deg,#00ffc2,#00b98d); color:#041a17; box-shadow:0 6px 20px rgba(0,255,194,.2); font:800 13px/1.2 Manrope,sans-serif; cursor:pointer; transition:transform .15s ease,opacity .2s ease; }
+    .secret-send-button:active { transform:scale(.98); }
+    .secret-send-button:disabled { opacity:.45; cursor:not-allowed; }
+    .secret-send-button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
     .secret-transfer-title { color: var(--neon-amber); font-family: "Space Grotesk", sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px; }
     .secret-transfer-hint { color: var(--text-muted); font-size: 12px; line-height: 1.45; margin-bottom: 8px; }
     .secret-transfer-status { color: var(--neon-mint); font-size: 12px; line-height: 1.4; margin-top: 10px; }
@@ -1204,17 +1154,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.8c0-.78.85-1.26 1.52-.86l10.1 6.05a1.17 1.17 0 0 1 0 2.02l-10.1 6.05A1 1 0 0 1 8 18.2V5.8Z"/></svg>
           <span>Начать жеребьёвку</span>
         </button>
-        <button id="view-result-btn" class="btn-neon btn-mint" type="button" style="display: none;">Посмотреть моего получателя</button>
       </div>
-    </section>
 
-    <section id="screen-draw" class="screen">
-      <div class="draw-screen-nav">
-        <button id="draw-back-menu-btn" class="draw-back-arrow" type="button" aria-label="Назад" title="Назад">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        </button>
-      </div>
-      <div class="draw-stage">
+      <div id="draw-result-section" class="draw-result-section" style="display:none;">
+<div class="draw-stage">
         <div id="flip-card" class="flip-card">
           <div class="card-face card-front">
             <span id="front-badge" class="target-badge">КАРТА ЗАПЕЧАТАНА</span>
@@ -1281,10 +1224,10 @@
           </div>
         </div>
       </div>
-      <div id="secret-transfer-panel" class="glass-panel secret-transfer-panel" style="display: none;">
-        <div id="secret-transfer-title" class="secret-transfer-title">ТАЙНАЯ ПЕРЕДАЧА</div>
-        <div id="secret-transfer-hint" class="secret-transfer-hint">Отправь получателю скриншот QR-кода. Твоё имя не показывается.</div>
-        <button id="secret-send-btn" class="secret-send-icon-button" type="button" aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.5 2.5 10.8 13.2"></path><path d="m21.5 2.5-6.8 19-3.9-8.4-8.3-3.9 19-6.7Z"></path></svg></button>
+      <div id="secret-transfer-panel" class="secret-transfer-panel" style="display: none;">
+        <div id="secret-transfer-title" class="secret-transfer-title" hidden></div>
+        <div id="secret-transfer-hint" class="secret-transfer-hint">Выбери QR-код, чтобы отправить его получателю.</div>
+        <button id="secret-send-btn" class="secret-send-button" type="button">Отправить ему QR-код</button>
         <input id="secret-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
         <div id="secret-transfer-status" class="secret-transfer-status"></div>
         <div id="secret-inbox-wrap" class="secret-inbox-wrap" style="display: none;">
@@ -1292,7 +1235,10 @@
           <img id="secret-qr-image" class="secret-qr-image" alt="QR-код для получения подарка" />
         </div>
       </div>
+    </div>
     </section>
+
+    
 
     <div id="delete-draw-modal" class="confirm-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="delete-draw-title"><div class="confirm-modal-card"><div id="delete-draw-title" class="confirm-modal-title">Удалить розыгрыш?</div><div id="delete-draw-message" class="confirm-modal-message">Он исчезнет из списка, а старая ссылка перестанет работать.</div><div class="confirm-modal-actions"><button id="delete-draw-cancel" class="btn-neon btn-glass" type="button">Отмена</button><button id="delete-draw-confirm" class="btn-neon btn-amber" type="button">Удалить</button></div></div></div>
     <div id="status-toast" class="status-toast"></div>
@@ -1517,7 +1463,6 @@
       portal: document.getElementById("screen-portal"),
       draws: document.getElementById("screen-draws"),
       lobby: document.getElementById("screen-lobby"),
-      draw: document.getElementById("screen-draw"),
     };
 
     const elLangBtnRu = document.getElementById("lang-btn-ru");
@@ -1597,6 +1542,7 @@
     const elReceiverWishWrap = document.getElementById("receiver-wish-wrap");
     const elReceiverWishText = document.getElementById("receiver-wish-text");
 
+    const elDrawResultSection = document.getElementById("draw-result-section");
     const elFlipCard = document.getElementById("flip-card");
     const elFrontBadge = document.getElementById("front-badge");
     const elFrontTitle = document.getElementById("front-title");
@@ -1687,8 +1633,6 @@
       elSecretReceivedLabel.textContent = t("secretReceived");
       elQrAlertTitle.textContent = t("qrAlertTitle");
       elQrAlertHint.textContent = t("qrAlertHint");
-      document.getElementById("draw-back-menu-btn").setAttribute("aria-label", currentLang === "ru" ? "Назад" : "Back");
-      document.getElementById("draw-back-menu-btn").title = currentLang === "ru" ? "Назад" : "Back";
     }
 
     function setLanguage(lang) {
@@ -1729,7 +1673,7 @@
       if (elSharedPanel) {
         elSharedPanel.style.display = name === "lobby" ? "block" : "none";
       }
-      if (elLobbyInvite) elLobbyInvite.hidden = name === "draw";
+      if (elLobbyInvite) elLobbyInvite.hidden = false;
       if (tg && tg.MainButton && name !== "lobby") tg.MainButton.hide();
       if (tg && tg.MainButton && name === "lobby" && appState) updateMainButton(appState);
     }
@@ -1997,7 +1941,7 @@
         const bulb = document.createElement("span");
         bulb.className = "bulb";
         if (i < nowCount) {
-          bulb.classList.add(i % 2 === 0 ? "lit-mint" : "lit-amber");
+          bulb.classList.add(["lit-mint","lit-amber","lit-rose","lit-blue"][i % 4]);
         }
         elGarlandBar.appendChild(bulb);
       }
@@ -2086,12 +2030,14 @@
       // После успешной жеребьёвки сразу показываем результат, в том числе
       // когда состояние обновилось без перезагрузки страницы.
       if (data.draw_done) {
-        setActiveScreen(data.receiver ? "draw" : "lobby");
+        setActiveScreen("lobby");
       } else if (isInitialRender) {
         setActiveScreen(data.me && data.me.is_joined ? "lobby" : "portal");
       }
       if (data.draw_done) stopPolling();
-      if (data.draw_done && data.receiver) {
+      const hasReceiver = Boolean(data.draw_done && data.receiver);
+      elDrawResultSection.style.display = hasReceiver ? "block" : "none";
+      if (hasReceiver) {
         elReceiverName.textContent = data.receiver.full_name;
         if (data.receiver.username) {
           elReceiverHandle.style.display = "inline-flex";
@@ -2102,8 +2048,17 @@
         }
         elReceiverWishWrap.style.display = data.receiver.wish_text ? "block" : "none";
         elReceiverWishText.textContent = data.receiver.wish_text || "";
-        if (isFlipped) elFlipCard.classList.add("flipped");
-        if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
+        isFlipped = Boolean(data.receiver_revealed);
+        elFlipCard.classList.toggle("flipped", isFlipped);
+        elSecretTransferPanel.style.display = isFlipped ? "block" : "none";
+        if (isFlipped) {
+          if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
+          loadSecretMessage();
+        }
+      } else {
+        isFlipped = false;
+        elFlipCard.classList.remove("flipped");
+        elSecretTransferPanel.style.display = "none";
       }
 
       if (data.draw_done) {
@@ -2121,7 +2076,6 @@
             : t("portalFirstHint");
         }
       }
-      document.getElementById("view-result-btn").style.display = data.draw_done && data.receiver ? "block" : "none";
       updateMainButton(data);
       renderAdminUI(data);
     }
@@ -2539,27 +2493,30 @@
     elCreateDraw.addEventListener("click", createDraw);
     elCreateDrawFromList.addEventListener("click", createDraw);
 
-    function revealCard() {
-      if (isFlipped) return;
-      isFlipped = true;
-      elSecretTransferPanel.style.display = "block";
-      loadSecretMessage();
-      stopPolling();
-      if (tg && tg.enableClosingConfirmation) {
-        tg.enableClosingConfirmation();
+    async function revealCard() {
+      if (isFlipped || !appState || !appState.receiver) return;
+      try {
+        await api("/api/draw/reveal", "POST", { init_data: initData });
+        isFlipped = true;
+        elSecretTransferPanel.style.display = "block";
+        loadSecretMessage();
+        stopPolling();
+        if (tg && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
+        triggerFlash();
+        haptic("impact", "heavy");
+        burstConfetti(canvas.width / 2, canvas.height * 0.45, 90);
+        elFlipCard.classList.add("flipped");
+        elReceiverName.classList.remove("focus-in");
+        void elReceiverName.offsetWidth;
+        elReceiverName.classList.add("focus-in");
+      } catch (err) {
+        showToast(err.message || t("loadFailed"), true);
       }
-      triggerFlash();
-      haptic("impact", "heavy");
-      burstConfetti(canvas.width / 2, canvas.height * 0.45, 90);
-      elFlipCard.classList.add("flipped");
-      elReceiverName.classList.remove("focus-in");
-      void elReceiverName.offsetWidth;
-      elReceiverName.classList.add("focus-in");
     }
 
     elQrAlert.addEventListener("click", () => {
       if (!appState || !appState.draw_done || !appState.receiver) return;
-      setActiveScreen("draw");
+      setActiveScreen("lobby");
       if (!isFlipped) revealCard();
       else loadSecretMessage(true);
       haptic("notify", "success");
@@ -2645,16 +2602,6 @@
     }, { passive: true });
 
     // Close the revealed recipient card when the user taps outside its gold frame.
-    document.getElementById("screen-draw").addEventListener("click", (e) => {
-      if (!isFlipped || elFlipCard.contains(e.target)) return;
-      isFlipped = false;
-      elFlipCard.classList.remove("flipped");
-      if (tg && typeof tg.disableClosingConfirmation === "function") {
-        tg.disableClosingConfirmation();
-      }
-      haptic("select");
-    });
-
     elToggleBlur.addEventListener("click", () => {
       isBlurred = !isBlurred;
       elReceiverName.classList.toggle("blurred", isBlurred);
@@ -2698,22 +2645,9 @@
     }
     elLobbyInvite.addEventListener("click", shareInviteLink);
 
-    document.getElementById("view-result-btn").addEventListener("click", () => {
-      if (appState && appState.draw_done && appState.receiver) {
-        setActiveScreen("draw");
-        if (tg && tg.HapticFeedback) haptic("select");
-      }
-    });
-
     document.getElementById("lobby-back-draws-btn").addEventListener("click", async () => {
       setActiveScreen("draws");
       await loadMyDraws();
-      if (tg && tg.HapticFeedback) haptic("select");
-    });
-
-    document.getElementById("draw-back-menu-btn").addEventListener("click", () => {
-      // Возвращаемся к лобби, не меняя сохранённый результат жеребьёвки.
-      setActiveScreen("lobby");
       if (tg && tg.HapticFeedback) haptic("select");
     });
 
