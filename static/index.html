@@ -3237,7 +3237,7 @@
   </script>
 <div id="tree-modal" hidden>
   <div id="tree-stage"><img src="/static/tree.jpg" alt=""><div id="tree-balls"></div><div id="tree-title" hidden></div></div>
-  <button id="tree-close" type="button" aria-label="Закрыть">✕</button>
+  <button id="tree-close" type="button" aria-label="Назад">← Назад</button>
 </div>
 <script>
 (() => {
@@ -3285,7 +3285,7 @@
   @keyframes sway { from { rotate:-7deg; } to { rotate:7deg; } }
   .ball.big { z-index:5; scale:2.2; animation-play-state:paused; }
   .ball.big span { white-space:normal; overflow-wrap:anywhere; text-align:center; line-height:1.1; font-size:2.6cqw; }
-  #tree-close { position:fixed; top:12px; right:12px; width:42px; height:42px; border-radius:12px; border:1px solid #a8864f; background:#0a2216; color:#f4dfb3; }
+  #tree-close { position:fixed; top:50%; right:12px; transform:translateY(-50%); min-width:76px; height:42px; padding:0 12px; border-radius:12px; border:1px solid #a8864f; background:rgba(10,34,22,.94); color:#f4dfb3; font:700 13px Manrope,sans-serif; z-index:1001; cursor:pointer; }
 </style>
 </body>
 </html>
