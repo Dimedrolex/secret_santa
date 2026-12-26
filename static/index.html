@@ -1205,9 +1205,17 @@
 
 
     /* Лобби: убираем дублирующие подписи и счётчик, оставляем статус ожидания. */
-    #screen-lobby #slots-cap,
     #screen-lobby .counter-readout,
     #screen-lobby #lobby-hint { display:none !important; }
+    #screen-lobby #slots-cap { display:inline !important; }
+    #screen-lobby .tree-tap-hint {
+      display:block; margin:-3px 0 12px; color:rgba(239,224,194,.72);
+      font:500 11px/1.4 Manrope,sans-serif; text-align:left;
+    }
+    #screen-lobby .participants-title-btn { cursor:pointer; }
+    #screen-lobby .participants-title-btn:focus-visible {
+      outline:2px solid #d8b875; outline-offset:4px; border-radius:8px;
+    }
     #screen-lobby .lobby-panel .garland-header:nth-of-type(2) {
       justify-content:flex-end;
       margin:0 0 8px !important;
@@ -1477,7 +1485,7 @@
         </div>
       </div>
     </div>
-    <section id="screen-skeleton" class="screen">
+    <section id="screen-skeleton" class="screen active">
       <div class="glass-panel">
         <div class="skeleton-box" style="height: 20px; width: 45%; margin-bottom: 14px;"></div>
         <div class="skeleton-box" style="height: 46px; width: 100%; margin-bottom: 18px;"></div>
@@ -1496,7 +1504,7 @@
       </div>
     </section>
 
-    <section id="screen-portal" class="screen active">
+    <section id="screen-portal" class="screen">
       <div class="glass-panel portal-wrap">
         <img class="portal-art" src="/static/main-screen-en.png" alt="Secret Santa">
         <h2 id="portal-heading" class="portal-heading">SECRET SANTA</h2>
@@ -1561,8 +1569,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
         </div>
+        <p id="tree-tap-hint" class="tree-tap-hint">Нажми на ёлку, чтобы увидеть участников</p>
         <div id="slots-grid" class="slots-grid"></div>
-        <button id="receiver-open-btn" class="receiver-open-btn" type="button" hidden>Твой получатель</button>
+        <button id="receiver-open-btn class="receiver-open-btn" type="button" hidden>Твой получатель</button>
 
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
 
@@ -3276,7 +3285,8 @@
 })();
 </script>
 <style>
-  #screen-lobby :is(#garland-bar, #slots-grid) { display:none !important; }
+  #screen-lobby #slots-grid { display:none !important; }
+  #screen-lobby #garland-bar { display:flex !important; }
   .xmas-btn { display:block; width:100%; margin:12px 0; padding:15px; border:0; border-radius:16px; background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; font:700 15px Manrope,sans-serif; }
   .xmas-btn.ghost { background:none; border:1px solid rgba(226,184,112,.45); color:#f4dfb3; }
   #tree-modal { position:fixed; inset:0; z-index:1000; overflow:auto; background:#06170f; text-align:center; }
