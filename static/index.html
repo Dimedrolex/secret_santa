@@ -1609,8 +1609,8 @@
       document.querySelector(".draws-create-hint").textContent = currentLang === "ru" ? "Создай игру и пригласи друзей" : "Create a game and invite friends";
       elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных игр." : "You have not created any games yet.";
       elReceiverOpenBtn.textContent = currentLang === "ru" ? "Твой получатель" : "Your recipient";
-      elDrawPlayBtn.setAttribute("aria-label", currentLang === "ru" ? "Начать жеребьёвку" : "Start the draw");
-      elDrawPlayBtn.querySelector("span").textContent = currentLang === "ru" ? "Начать жеребьёвку" : "Start the draw";
+      elDrawPlayBtn.setAttribute("aria-label", currentLang === "ru" ? "Начать игру" : "Start game");
+      elDrawPlayBtn.querySelector("span").textContent = currentLang === "ru" ? "Начать игру" : "Start game";
       document.getElementById("lobby-back-draws-btn").setAttribute("aria-label", currentLang === "ru" ? "Назад к моим розыгрышам" : "Back to my games");
       document.getElementById("lobby-back-draws-btn").title = currentLang === "ru" ? "Назад" : "Back";
       elSecretSendBtn.textContent = currentLang === "ru" ? "Отправить ему QR-код" : "Send them a QR code";
