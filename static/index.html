@@ -1150,6 +1150,22 @@
       background: rgba(255, 248, 229, .055);
       color: #eee1c7;
     }
+    /* Плавающая стрелка: всегда доступна поверх экрана лобби. */
+    #screen-lobby.active .lobby-back-button {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, calc((100vw - 460px) / 2 + 16px));
+      z-index: 120;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(12, 22, 27, .88);
+      border-color: rgba(225, 210, 178, .34);
+      box-shadow: 0 5px 18px rgba(0,0,0,.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #screen-lobby.active .lobby-heading { padding-left: 48px; }
     #screen-lobby .draw-play-btn {
       border-color: rgba(255, 231, 177, .88);
       background: linear-gradient(115deg, #f2d99d 0%, #d9ad61 52%, #b77b3d 100%);
@@ -2355,7 +2371,7 @@
       if (data.receiver_revealed) receiverCardVisible = true;
       const hasReceiver = Boolean(data.draw_done && data.receiver);
       elReceiverOpenBtn.hidden = false;
-      elReceiverOpenBtn.disabled = !hasReceiver;
+      elReceiverOpenBtn.disabled = false;
       elDrawResultSection.style.display = hasReceiver && receiverCardVisible ? "block" : "none";
       if (hasReceiver) {
         elReceiverName.textContent = data.receiver.full_name;
@@ -2379,7 +2395,8 @@
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
         elSecretTransferPanel.style.display = "none";
-        elReceiverOpenBtn.hidden = true;
+        elReceiverOpenBtn.hidden = false;
+        elReceiverOpenBtn.disabled = false;
         receiverCardVisible = false;
         elDrawResultSection.style.display = "none";
       }
@@ -2833,7 +2850,10 @@
     let receiverCardDrawKey = null;
 
     function openReceiverCard() {
-      if (!appState || !appState.draw_done || !appState.receiver) return;
+      if (!appState || !appState.draw_done || !appState.receiver) {
+        showToast(currentLang === "ru" ? "Карточка получателя откроется после жеребьёвки." : "The recipient card will be available after the draw.");
+        return;
+      }
       receiverCardVisible = true;
       elDrawResultSection.style.display = "block";
       elSecretTransferPanel.style.display = isFlipped ? "block" : "none";
