@@ -218,7 +218,7 @@ async def index():
 
 @app.post("/api/draws")
 async def api_create_draw(
-    body: ActionPayload,
+    body: DrawSettingsPayload,
     x_telegram_init_data: str | None = Header(default=None),
 ):
     raw = body.init_data or x_telegram_init_data or ""
@@ -233,6 +233,11 @@ async def api_create_draw(
     username_raw = tg_user.get("username")
     username = username_raw.strip() if isinstance(username_raw, str) and username_raw.strip() else None
     full_name = (f"{first} {last}".strip() or username or f"User {user_id}")[:64]
+    title = body.title.strip() or "Тайный Санта"
+    budget = body.budget.strip()
+    rules = body.rules.strip()
+    if len(title) > 80 or len(budget) > 120 or len(rules) > 1200:
+        raise HTTPException(status_code=400, detail="Проверьте название и условия розыгрыша")
     invite_code = secrets.token_urlsafe(8)
 
     with closing(get_db()) as conn:
@@ -241,9 +246,9 @@ async def api_create_draw(
             created = conn.execute(
                 """INSERT INTO draws
                    (organizer_user_id, title, invite_code, status, organizer_participates, budget, rules, wishes_enabled)
-                   VALUES (%s, %s, %s, 'open', TRUE, '', '', TRUE)
+                   VALUES (%s, %s, %s, 'open', TRUE, %s, %s, %s)
                    RETURNING id, invite_code""",
-                (user_id, "Тайный Санта", invite_code),
+                (user_id, title, invite_code, budget, rules, body.wishes_enabled),
             ).fetchone()
             conn.execute(
                 """INSERT INTO draw_participants (draw_id, user_id, full_name, username)
