@@ -1881,6 +1881,7 @@
     let testBypassActive = false;
     let isDrawing = false;
     let hasLoadedOnce = false;
+    let isOpeningDraw = false;
     let isPollingLoopActive = false;
     let pollTimeout = null;
     let isOnline = navigator.onLine;
@@ -2516,9 +2517,9 @@
       // Это не добавляет его в список участников.
       // После успешной жеребьёвки сразу показываем результат, в том числе
       // когда состояние обновилось без перезагрузки страницы.
-      if (isInitialRender) {
-        // При каждом обычном открытии начинаем с главного экрана с ёлками.
-        // В существующий розыгрыш пользователь входит нажатием на сферу.
+      if (isInitialRender && !isOpeningDraw) {
+        // При обычном запуске показываем главный экран. При открытии розыгрыша
+        // сохраняем экран загрузки, чтобы старое меню не мелькало поверх перехода.
         setActiveScreen("portal");
       } else if (data.draw_done) {
         setActiveScreen("lobby");
@@ -2689,9 +2690,14 @@
             elDrawResultSection.style.display = "none";
             isFlipped = false;
             elFlipCard.classList.remove("flipped");
+            isOpeningDraw = true;
             setActiveScreen("skeleton");
-            await loadState();
-            if (hasLoadedOnce) setActiveScreen("lobby");
+            try {
+              await loadState();
+              if (hasLoadedOnce) setActiveScreen("lobby");
+            } finally {
+              isOpeningDraw = false;
+            }
           });
 
           const deleteButton = document.createElement("button");
