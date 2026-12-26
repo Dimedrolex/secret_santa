@@ -2116,6 +2116,8 @@
     }
 
     function setActiveScreen(name) {
+      // Старый стартовый экран отключён: все прежние переходы на него ведут к списку игр.
+      if (name === "portal") name = "draws";
       Object.entries(screens).forEach(([key, node]) => {
         node.classList.toggle("active", key === name);
       });
@@ -2490,9 +2492,8 @@
       // После успешной жеребьёвки сразу показываем результат, в том числе
       // когда состояние обновилось без перезагрузки страницы.
       if (isInitialRender && !isOpeningDraw) {
-        // При обычном запуске показываем главный экран. При открытии розыгрыша
-        // сохраняем экран загрузки, чтобы старое меню не мелькало поверх перехода.
-        setActiveScreen("portal");
+        // После загрузки сразу открываем список розыгрышей, без старого стартового экрана.
+        setActiveScreen("draws");
       } else if (data.draw_done) {
         setActiveScreen("lobby");
       }
@@ -2595,7 +2596,11 @@
     async function loadState({ silent = false } = {}) {
       try {
         if (!initData) {
-          setActiveScreen("portal");
+          setActiveScreen("skeleton");
+          elSkeletonErrorText.textContent = currentLang === "ru"
+            ? "Открой приложение через Telegram"
+            : "Open the app through Telegram";
+          elSkeletonErrorBox.style.display = "block";
           return;
         }
         const data = await api("/api/state");
@@ -3302,6 +3307,9 @@
   .ball.big { z-index:5; scale:2.2; animation-play-state:paused; }
   .ball.big span { white-space:normal; overflow-wrap:anywhere; text-align:center; line-height:1.1; font-size:2.6cqw; }
   #tree-close { position:fixed; top:50%; right:12px; transform:translateY(-50%); min-width:76px; height:42px; padding:0 12px; border-radius:12px; border:1px solid #a8864f; background:rgba(10,34,22,.94); color:#f4dfb3; font:700 13px Manrope,sans-serif; z-index:1001; cursor:pointer; }
+
+  /* Старый стартовый экран полностью отключён. */
+  #screen-portal { display:none !important; }
 
   /* Финальные размеры основной кнопки лобби — после базовых стилей. */
   #screen-lobby .draw-play-btn {
