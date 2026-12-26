@@ -1302,6 +1302,50 @@
     }
 
   </style>
+<style>
+    body:has(#screen-portal.active) .top-garland { display:none; }
+    .app-shell:has(#screen-portal.active) { padding:0; }
+    #screen-portal .portal-wrap { position:relative; display:block; width:min(100%,calc(100vh * 941 / 1672)); min-height:0; margin:0 auto; padding:0; border:0; background:none; box-shadow:none; }
+    #screen-portal .portal-wrap::before, #screen-portal #portal-heading, #screen-portal #portal-sub { display:none; }
+    #screen-portal .portal-art { display:block; width:100%; height:auto; }
+    #screen-portal #portal-orb { position:absolute; left:12%; top:39%; width:76%; height:41%; margin:0; background:none !important; border:0; box-shadow:none !important; animation:none !important; filter:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+    #screen-portal #portal-orb::before, #screen-portal #portal-orb::after, #screen-portal #portal-orb > * { display:none; }
+  </style>
+<style>
+  body:has(#screen-draws.active) { background:#06170f url('/static/games-bg.jpg') center top / cover no-repeat fixed; min-height:100vh; }
+  body:has(#screen-draws.active)::before, body:has(#screen-draws.active)::after, body:has(#screen-draws.active) .top-garland, body:has(#screen-draws.active) #snow-canvas { display:none; }
+  body:has(#screen-draws.active) .app-shell { background:none; }
+  body:has(#screen-draws.active) .hero-header { margin-top:calc(100vw * .2); max-height:none; }
+  @media (min-width:461px) { body:has(#screen-draws.active) .hero-header { margin-top:92px; } }
+  body:has(#screen-draws.active) .hero-title { background:none; -webkit-text-fill-color:#f4dfb3; color:#f4dfb3; font:500 34px/1.1 Georgia,serif; letter-spacing:.06em; filter:none; text-shadow:0 2px 16px rgba(224,174,94,.3); }
+  body:has(#screen-draws.active) .lang-switch { background:rgba(8,28,18,.8); border-color:rgba(226,184,112,.35); }
+  body:has(#screen-draws.active) .lang-btn.active { background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; box-shadow:none; }
+  body:has(#screen-draws.active) #screen-draws { padding-top:34px; }
+  body:has(#screen-draws.active) .draws-back-button { color:#f4dfb3; border-color:rgba(226,184,112,.35); background:rgba(8,28,18,.8); }
+  body:has(#screen-draws.active) .draws-create-card, body:has(#screen-draws.active) .my-draw-row { background:rgba(10,34,22,.82); border:1px solid rgba(226,184,112,.45); box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  body:has(#screen-draws.active) #screen-draws { padding-bottom:150px; }
+</style>
+<style>
+  body:has(#screen-lobby.active) { background:#06170f url('/static/games-bg.jpg') center top / cover no-repeat fixed; min-height:100vh; }
+  body:has(#screen-lobby.active)::before, body:has(#screen-lobby.active)::after, body:has(#screen-lobby.active) .top-garland, body:has(#screen-lobby.active) #snow-canvas { display:none; }
+  body:has(#screen-lobby.active) .app-shell { background:none; }
+  body:has(#screen-lobby.active) .hero-header { margin-top:calc(100vw * .2); margin-bottom:64px; }
+  @media (min-width:461px) { body:has(#screen-lobby.active) .hero-header { margin-top:92px; } }
+  body:has(#screen-lobby.active) .hero-title { background:none; -webkit-text-fill-color:#f4dfb3; color:#f4dfb3; font:500 34px/1.1 Georgia,serif; letter-spacing:.06em; filter:none; text-shadow:0 2px 16px rgba(224,174,94,.3); }
+  body:has(#screen-lobby.active) .lang-switch { background:rgba(8,28,18,.8); border-color:rgba(226,184,112,.35); }
+  body:has(#screen-lobby.active) .lang-btn.active { background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; box-shadow:none; }
+  body:has(#screen-lobby.active) .glass-panel, body:has(#screen-lobby.active) #shared-actions-panel > * { background:rgba(10,34,22,.86); border:1px solid rgba(226,184,112,.45); box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  body:has(#screen-lobby.active) #shared-actions-panel :is(h2,h3,span,label,div) { color:#f4e6c6; }
+  body:has(#screen-lobby.active) :is(input,textarea) { background:rgba(3,18,11,.75); border-color:rgba(226,184,112,.3); color:#fff7e5; }
+  body:has(#screen-lobby.active) .btn-neon, body:has(#screen-lobby.active) .btn-mint { background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; box-shadow:0 4px 0 #79502b; }
+  body:has(#screen-lobby.active) input[type=checkbox] { accent-color:#d5a45c; }
+</style>
+<style>
+  html:has(#screen-lobby.active), html:has(#screen-draws.active) { background:#06170f; }
+  body:has(#screen-lobby.active) :is(.btn-admin, #lobby-invite-btn) { color:#f4dfb3; border-color:rgba(226,184,112,.45); background:rgba(8,28,18,.85); }
+  body:has(#screen-lobby.active) #screen-lobby [class*=cost], body:has(#screen-lobby.active) [id$=draw-cost] { color:#f4dfb3; }
+  body:has(#screen-lobby.active) #lobby-invite-btn { margin-left:52px; }
+</style>
 </head>
 <body>
   <canvas id="snow-canvas"></canvas>
@@ -1450,7 +1494,8 @@
 
     <section id="screen-portal" class="screen">
       <div class="glass-panel portal-wrap">
-        <h2 id="portal-heading" class="portal-heading">АКТИВИРУЙ ПОРТАЛ</h2>
+        <img class="portal-art" src="/static/main-screen-en.png" alt="Secret Santa">
+        <h2 id="portal-heading" class="portal-heading">SECRET SANTA</h2>
         <p id="portal-sub" class="portal-sub">Займи свой слот в тайной жеребьёвке и дождись распределения пар.</p>
 
         <button id="portal-orb" class="orb-trigger" type="button" aria-label="Открыть портал">
@@ -1468,8 +1513,8 @@
           </span>
         </button>
 
-        <div class="lobby-note" id="portal-count-hint">В лобби уже собираются участники</div>
-        <button id="create-draw-btn" class="btn-neon btn-glass" type="button">Новая игра</button>
+        <div class="lobby-note" id="portal-count-hint" style="display:none;">В лобби уже собираются участники</div>
+        <button id="create-draw-btn" class="btn-neon btn-glass" type="button" style="display:none;">Новая игра</button>
       </div>
     </section>
 
@@ -1514,6 +1559,8 @@
         </div>
 
         <div id="slots-grid" class="slots-grid"></div>
+        <button id="tree-open" class="xmas-btn" type="button">Участники на ёлке</button>
+        <button id="rules-toggle" class="xmas-btn ghost" type="button">Правила и настройки</button>
         <button id="receiver-open-btn" class="receiver-open-btn" type="button" hidden>Твой получатель</button>
 
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
@@ -1631,7 +1678,7 @@
       ru: {
         loadFailed: "Не удалось загрузить состояние",
         retryBtn: "Повторить",
-        portalHeading: "ТАЙНЫЙ САНТА",
+        portalHeading: "SECRET SANTA",
         portalSub: "Пора устроить праздничный обмен подарками",
         portalAria: "Открыть портал",
         portalOrb: "ВОЙТИ",
@@ -2238,6 +2285,8 @@
       ? tg.initDataUnsafe.start_param
       : "";
 
+    const inviteStartParam = activeStartParam;
+
     async function api(path, method = "GET", body = null) {
       if (!isOnline || !navigator.onLine) {
         isOnline = false;
@@ -2413,6 +2462,7 @@
       const participants = normalizeParticipants(data);
       renderGarland(participants.length);
       renderSlots(participants);
+      window.treeNames = participants.map((p) => p.full_name);
       renderDrawInfo(data);
 
       // Организатор видит лобби, даже если сам не вступал в розыгрыш.
@@ -2592,6 +2642,7 @@
             hasLoadedOnce = false;
             setActiveScreen("skeleton");
             await loadState();
+            if (hasLoadedOnce) setActiveScreen("lobby");
           });
 
           const deleteButton = document.createElement("button");
@@ -2646,6 +2697,11 @@
 
     async function handleJoin() {
       if (!initData) return;
+      // Без приглашения сфера открывает список игр.
+      if (!inviteStartParam || activeStartParam !== inviteStartParam) {
+        await loadMyDraws();
+        return;
+      }
       if (appState && appState.draw_done) {
         setActiveScreen("lobby");
         return;
@@ -3200,5 +3256,58 @@
     applyStaticTranslations();
     bootApp();
   </script>
+<div id="tree-modal" hidden>
+  <div id="tree-stage"><img src="/static/tree.jpg" alt=""><div id="tree-balls"></div><div id="tree-title"></div></div>
+  <button id="tree-close" type="button" aria-label="Закрыть">✕</button>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  // позиции на картинке, в процентах: [слева, сверху]
+  const spots = [[50,32],[41,42],[60,43],[50,50],[34,55],[66,56],[43,61],[58,64],[27,68],[73,69],[50,72],[36,74],[64,76],[19,79],[81,79],[49,81],[31,82],[68,83]];
+  const colors = ['#b3202e','#c99a3a','#1f6f8b','#6d3a8f','#2e7d4f'];
+  $('tree-open').onclick = () => {
+    const list = window.treeNames || [];
+    const shown = list.length > spots.length ? [...list.slice(0, spots.length - 1), '+' + (list.length - spots.length + 1)] : list;
+    $('tree-title').textContent = 'Участников: ' + list.length;
+    $('tree-balls').replaceChildren(...shown.map((name, i) => {
+      const ball = document.createElement('div'); ball.className = 'ball';
+      ball.style.cssText = `left:${spots[i][0]}%;top:${spots[i][1]}%;background-position:${(i % 12) * 100 / 11}% 0`;
+      const text = document.createElement('span'); text.textContent = name; ball.append(text);
+      ball.style.animationDelay = (-i * .37) + 's';
+      ball.onclick = (e) => {
+        e.stopPropagation();
+        const was = ball.classList.contains('big');
+        document.querySelectorAll('.ball.big').forEach((x) => x.classList.remove('big'));
+        ball.classList.toggle('big', !was);
+      };
+      return ball;
+    }));
+    $('tree-modal').hidden = false;
+  };
+  $('tree-stage').onclick = () => document.querySelectorAll('.ball.big').forEach((x) => x.classList.remove('big'));
+  $('tree-close').onclick = () => { $('tree-modal').hidden = true; };
+  $('rules-toggle').onclick = () => document.body.classList.toggle('show-rules');
+})();
+</script>
+<style>
+  #screen-lobby :is(#garland-bar, #slots-grid, #slots-cap, #garland-cap) { display:none !important; }
+  body:not(.show-rules) #shared-actions-panel { display:none !important; }
+  .xmas-btn { display:block; width:100%; margin:12px 0; padding:15px; border:0; border-radius:16px; background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; font:700 15px Manrope,sans-serif; }
+  .xmas-btn.ghost { background:none; border:1px solid rgba(226,184,112,.45); color:#f4dfb3; }
+  #tree-modal { position:fixed; inset:0; z-index:1000; overflow:auto; background:#06170f; text-align:center; }
+  #tree-modal[hidden] { display:none; }
+  #tree-stage { position:relative; width:min(100%, calc(100vh * 756 / 1344)); margin:0 auto; container-type:inline-size; }
+  #tree-stage img { display:block; width:100%; }
+  #tree-title { position:absolute; top:8%; width:100%; color:#f4dfb3; font:500 6cqw Georgia,serif; text-shadow:0 2px 8px #000; }
+  .ball { position:absolute; width:16cqw; aspect-ratio:180/212; margin:-9cqw 0 0 -8cqw; background:url('/static/balls.png') no-repeat 0 0 / 1200% 100%; filter:drop-shadow(0 4px 6px #000a); }
+  .ball span { position:absolute; left:5%; right:5%; top:50%; }
+  .ball span { max-width:92%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fff; font:700 3.4cqw Manrope,sans-serif; text-shadow:0 0 3px #000,0 1px 4px #000; }
+  .ball { cursor:pointer; transform-origin:50% 25%; animation:sway 3s ease-in-out infinite alternate; transition:scale .25s, left .25s; }
+  @keyframes sway { from { rotate:-7deg; } to { rotate:7deg; } }
+  .ball.big { z-index:5; scale:2.2; animation-play-state:paused; }
+  .ball.big span { white-space:normal; overflow-wrap:anywhere; text-align:center; line-height:1.1; font-size:2.6cqw; }
+  #tree-close { position:fixed; top:12px; right:12px; width:42px; height:42px; border-radius:12px; border:1px solid #a8864f; background:#0a2216; color:#f4dfb3; }
+</style>
 </body>
 </html>
