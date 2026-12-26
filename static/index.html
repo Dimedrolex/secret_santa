@@ -1261,6 +1261,97 @@
       background:linear-gradient(90deg,transparent,rgba(235,190,111,.65),transparent);
     }
 
+
+    /* Лобби использует готовый lobby.png как полноэкранную основу.
+       Живые слоты, стрелка и кнопка остаются настоящими HTML-элементами. */
+    #screen-lobby {
+      position:relative;
+      width:100%;
+      aspect-ratio:832 / 1792;
+      min-height:0;
+      overflow:hidden;
+      background:#06130f url("/static/lobby.png") center top / 100% 100% no-repeat;
+    }
+    #screen-lobby .lobby-panel {
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      padding:0;
+      margin:0;
+      overflow:visible;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      box-shadow:none;
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
+    }
+    #screen-lobby .lobby-panel::after,
+    #screen-lobby .lobby-panel > .garland-header,
+    #screen-lobby #garland-bar,
+    #screen-lobby #lobby-hint { display:none !important; }
+    #screen-lobby .lobby-heading {
+      position:absolute;
+      left:4%;
+      top:7.2%;
+      z-index:5;
+      width:12%;
+      height:auto;
+    }
+    #screen-lobby #lobby-back-draws-btn {
+      position:relative;
+      width:100%;
+      height:auto;
+      aspect-ratio:1;
+      margin:0;
+      border-radius:28%;
+      background:rgba(16,37,33,.72);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    #screen-lobby #slots-grid {
+      position:absolute;
+      left:4%;
+      top:37.1%;
+      width:92%;
+      height:29.5%;
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-template-rows:repeat(3,minmax(0,1fr));
+      gap:3.5% 3%;
+      margin:0;
+      padding:0;
+    }
+    #screen-lobby #slots-grid .slot-card {
+      min-width:0;
+      min-height:0;
+      width:100%;
+      height:100%;
+      margin:0;
+    }
+    #screen-lobby #draw-play-btn {
+      position:absolute;
+      left:7.5%;
+      top:73.5%;
+      width:85%;
+      height:7.2%;
+      min-height:0;
+      margin:0;
+      border-radius:999px;
+    }
+    #screen-lobby #receiver-open-btn {
+      position:absolute;
+      left:7.5%;
+      top:82%;
+      width:85%;
+      z-index:6;
+    }
+    #screen-lobby #fallback-join-btn { display:none !important; }
+    @media (max-width:380px) {
+      #screen-lobby { width:100%; }
+      #screen-lobby #slots-grid { gap:3% 2.5%; }
+    }
+
   </style>
 </head>
 <body>
