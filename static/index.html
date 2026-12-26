@@ -1468,6 +1468,14 @@
 
 
 
+    #screen-draws .draws-back-button {
+      margin: 0 0 14px;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(15, 25, 37, .72);
+      border-color: rgba(255,255,255,.16);
+    }
     /* Финальная геометрия экранов: PNG остаются фоном, интерактивные элементы не перекрывают друг друга. */
     .app-shell:has(#screen-lobby.active) {
       padding: 0 0 max(24px, env(safe-area-inset-bottom));
@@ -1704,6 +1712,9 @@
 
 
     <section id="screen-draws" class="screen">
+      <button id="draws-back-portal-btn" class="draw-back-arrow draws-back-button" type="button" aria-label="На главный экран" title="Назад">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+      </button>
       <div class="draws-menu-panel">
         <div class="draws-create-card">
           <div class="draws-create-copy">
@@ -2256,6 +2267,7 @@
       }
     }
 
+    document.getElementById("draws-back-portal-btn").addEventListener("click", () => setActiveScreen("portal"));
     elLangBtnRu.addEventListener("click", () => setLanguage("ru"));
     elLangBtnEn.addEventListener("click", () => setLanguage("en"));
 
