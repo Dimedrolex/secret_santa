@@ -1473,14 +1473,15 @@
       padding: 0 0 max(24px, env(safe-area-inset-bottom));
     }
     #screen-lobby {
+      position: relative;
       width: 100%;
       max-width: 460px;
       margin: 0 auto;
     }
     #screen-lobby #lobby-back-draws-btn {
-      position: fixed !important;
+      position: absolute !important;
       top: max(12px, env(safe-area-inset-top)) !important;
-      left: max(12px, calc((100vw - 460px) / 2 + 16px)) !important;
+      left: 16px !important;
       width: 44px !important;
       min-width: 44px !important;
       height: 44px !important;
@@ -1507,9 +1508,9 @@
       stroke-linejoin: round;
     }
     #screen-lobby #lobby-invite-btn {
-      position: fixed;
+      position: absolute;
       top: max(12px, env(safe-area-inset-top));
-      right: max(12px, calc((100vw - 460px) / 2 + 16px));
+      right: 16px;
       z-index: 140;
       width: 44px;
       height: 44px;
