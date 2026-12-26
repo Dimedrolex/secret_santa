@@ -1661,7 +1661,9 @@
       haptic("select");
       showToast("");
       applyStaticTranslations();
-      if (appState) {
+      if (screens.draws.classList.contains("active")) {
+        loadMyDraws();
+      } else if (appState) {
         renderState(appState);
       }
     }
