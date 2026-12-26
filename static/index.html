@@ -947,6 +947,141 @@
       color: var(--neon-mint);
       min-height: 20px;
     }
+
+    /* Premium Winter — оформление лобби. Существующие элементы и логика сохранены. */
+    #screen-lobby .lobby-panel {
+      padding: 18px 15px 16px;
+      border: 1px solid rgba(220, 190, 126, .2);
+      border-radius: 24px;
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(211, 169, 91, .12), transparent 52%),
+        linear-gradient(155deg, rgba(17, 43, 34, .98), rgba(8, 25, 21, .98) 78%);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 245, 220, .07);
+    }
+    #screen-lobby .lobby-panel::after {
+      background: linear-gradient(90deg, transparent, rgba(225, 190, 119, .58), transparent);
+    }
+    #screen-lobby .lobby-panel .garland-header:first-child .section-cap {
+      color: #f0dfbd;
+      letter-spacing: .07em;
+    }
+    #screen-lobby .lobby-panel .counter-readout {
+      color: #f3d79d;
+      border-color: rgba(220, 190, 126, .25);
+      background: rgba(220, 190, 126, .08);
+      text-shadow: none;
+    }
+    #screen-lobby .lobby-panel .counter-readout > span:first-child {
+      color: #f3d79d !important;
+    }
+    #screen-lobby .lobby-panel .garland-header:nth-of-type(2) .section-cap {
+      color: rgba(238, 231, 213, .72);
+      letter-spacing: .07em;
+    }
+    #screen-lobby .lobby-panel #lobby-status-tag {
+      color: #e9d09c !important;
+      border-color: rgba(220, 190, 126, .22);
+      background: rgba(220, 190, 126, .08);
+    }
+    #screen-lobby .garland-bar {
+      min-height: 70px;
+      margin-bottom: 15px;
+      border-color: rgba(220, 190, 126, .14);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255, 247, 225, .045), rgba(4, 17, 13, .28));
+      box-shadow: none;
+    }
+    #screen-lobby .garland-wire {
+      border-color: #a58b5c;
+      filter: none;
+    }
+    #screen-lobby .bulb.lit-mint,
+    #screen-lobby .bulb.lit-amber,
+    #screen-lobby .bulb.lit-rose,
+    #screen-lobby .bulb.lit-blue {
+      background: radial-gradient(ellipse at 34% 20%, #fffdf2 0%, #f8e6b8 18%, #d8aa58 58%, #79542a 100%);
+      border-color: #f6dfaa;
+      box-shadow: 0 0 7px rgba(231, 190, 112, .68), 0 0 15px rgba(231, 190, 112, .24), inset -2px -3px 5px rgba(0, 0, 0, .2);
+      transform: translateY(1px);
+    }
+    #screen-lobby .lobby-panel .slot-card {
+      min-height: 94px;
+      border-radius: 16px;
+      padding: 11px 6px 10px;
+      background: linear-gradient(150deg, rgba(255, 248, 229, .055), rgba(255, 248, 229, .018));
+      border-color: rgba(230, 215, 184, .11);
+      box-shadow: none;
+    }
+    #screen-lobby .lobby-panel .slot-card.filled {
+      background: linear-gradient(150deg, rgba(226, 194, 133, .105), rgba(255, 248, 229, .025));
+      border: 1px solid rgba(220, 190, 126, .25);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .16);
+    }
+    #screen-lobby .lobby-panel .slot-card.filled.is-me {
+      border-color: rgba(244, 207, 135, .62);
+      box-shadow: inset 0 0 0 1px rgba(244, 207, 135, .08);
+    }
+    #screen-lobby .lobby-panel .filled .avatar-ring {
+      background: radial-gradient(circle at 30% 28%, #e6c98d, #8e6a38 72%, #4b3925);
+      border: 1px solid rgba(255, 235, 190, .75);
+      color: #fff8e8;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .22);
+    }
+    #screen-lobby .lobby-panel .filled.is-me .avatar-ring {
+      background: radial-gradient(circle at 30% 28%, #f3dfb0, #bd8e4b 72%, #6e4c28);
+      border-color: #f4d79d;
+      color: #fffaf0;
+      box-shadow: 0 0 0 2px rgba(244, 215, 157, .12);
+    }
+    #screen-lobby .lobby-panel .slot-card.empty {
+      background: rgba(255, 248, 229, .018);
+      border: 1px dashed rgba(221, 210, 187, .2);
+    }
+    #screen-lobby .lobby-panel .empty .avatar-ring {
+      border-color: rgba(221, 210, 187, .3);
+      color: rgba(221, 210, 187, .48);
+    }
+    #screen-lobby .lobby-panel .slot-name {
+      color: #f3eee3;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    #screen-lobby .lobby-panel .empty .slot-name {
+      color: rgba(226, 220, 205, .48);
+    }
+    #screen-lobby .lobby-panel .lobby-note {
+      color: rgba(230, 225, 211, .68);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    #screen-lobby .lobby-back-button {
+      border-color: rgba(225, 210, 178, .18);
+      background: rgba(255, 248, 229, .055);
+      color: #eee1c7;
+    }
+    #screen-lobby .draw-play-btn {
+      border-color: rgba(255, 231, 177, .88);
+      background: linear-gradient(115deg, #f2d99d 0%, #d9ad61 52%, #b77b3d 100%);
+      color: #2d2112;
+      box-shadow: 0 4px 0 #76502d, 0 10px 22px rgba(177, 126, 57, .18), inset 0 1px 0 rgba(255, 255, 255, .62);
+      letter-spacing: .035em;
+      text-transform: none;
+    }
+    #screen-lobby .draw-play-btn:active {
+      box-shadow: 0 2px 0 #76502d, 0 6px 14px rgba(177, 126, 57, .14);
+    }
+    #screen-lobby .receiver-open-btn {
+      border-color: rgba(220, 190, 126, .4);
+      background: linear-gradient(110deg, rgba(220, 190, 126, .13), rgba(255, 248, 229, .045));
+      color: #f1dcae;
+      box-shadow: none;
+    }
+    @media (max-width: 360px) {
+      #screen-lobby .lobby-panel { padding: 16px 11px 14px; }
+      #screen-lobby .slots-grid { gap: 7px; }
+      #screen-lobby .lobby-panel .slot-card { min-height: 88px; }
+    }
+
   </style>
 </head>
 <body>
