@@ -1163,22 +1163,17 @@
       background: rgba(255, 248, 229, .055);
       color: #eee1c7;
     }
-    /* Плавающая стрелка: всегда доступна поверх экрана лобби. */
+    /* Стрелка находится в строке заголовка, не перекрывает гирлянду. */
     #screen-lobby.active .lobby-back-button {
-      position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      left: max(12px, calc((100vw - 460px) / 2 + 16px));
-      z-index: 120;
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      background: rgba(12, 22, 27, .88);
+      position: relative;
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(12, 22, 27, .72);
       border-color: rgba(225, 210, 178, .34);
-      box-shadow: 0 5px 18px rgba(0,0,0,.28);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 3px 12px rgba(0,0,0,.2);
     }
-    #screen-lobby.active .lobby-heading { padding-left: 48px; }
     #screen-lobby .draw-play-btn {
       border-color: rgba(255, 231, 177, .88);
       background: linear-gradient(115deg, #f2d99d 0%, #d9ad61 52%, #b77b3d 100%);
@@ -1565,7 +1560,7 @@
         </div>
 
         <div class="participants-heading">
-          <button id="tree-open" class="participants-title-btn" type="button"><span id="slots-cap" class="section-cap">УЧАСТНИКИ</span></button>
+          <button id="tree-open" class="participants-title-btn" type="button" aria-label="Открыть ёлку участников" title="Открыть ёлку"><span aria-hidden="true">🎄</span><span id="slots-cap" class="section-cap">УЧАСТНИКИ</span></button>
           <button id="lobby-invite-btn" class="header-invite-btn" type="button" aria-label="Пригласить друзей" title="Пригласить друзей">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
@@ -3374,7 +3369,6 @@
 </script>
 <style>
   #screen-lobby :is(#garland-bar, #slots-grid) { display:none !important; }
-  body:not(.show-rules) #shared-actions-panel { display:none !important; }
   .xmas-btn { display:block; width:100%; margin:12px 0; padding:15px; border:0; border-radius:16px; background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; font:700 15px Manrope,sans-serif; }
   .xmas-btn.ghost { background:none; border:1px solid rgba(226,184,112,.45); color:#f4dfb3; }
   #tree-modal { position:fixed; inset:0; z-index:1000; overflow:auto; background:#06170f; text-align:center; }
