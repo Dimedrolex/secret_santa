@@ -3330,6 +3330,46 @@
   }
   #screen-lobby .draw-play-btn::before { border-radius:12px; }
   #screen-lobby .draw-play-btn svg { width:18px; height:18px; flex-basis:18px; }
+
+  /* Карточка получателя появляется поверх лобби, по центру экрана. */
+  #draw-result-section {
+    position:fixed;
+    inset:0;
+    z-index:80;
+    max-width:none;
+    margin:0;
+    padding:20px 16px;
+    overflow:hidden;
+    background:rgba(3,9,18,.78);
+    -webkit-backdrop-filter:blur(9px);
+    backdrop-filter:blur(9px);
+  }
+  #draw-result-section .draw-stage {
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:min(360px,calc(100vw - 32px));
+    margin:0;
+    transform:translate(-50%,-50%);
+    animation:receiverCardFlyIn .48s cubic-bezier(.2,.85,.25,1.15) both;
+  }
+  #draw-result-section .secret-transfer-panel {
+    position:absolute;
+    left:50%;
+    bottom:max(14px,env(safe-area-inset-bottom));
+    width:min(340px,calc(100vw - 32px));
+    max-height:28vh;
+    overflow-y:auto;
+    transform:translateX(-50%);
+    margin:0;
+  }
+  @keyframes receiverCardFlyIn {
+    from { opacity:0; transform:translate(-50%,calc(-50% + 90px)) scale(.88); }
+    to { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #draw-result-section .draw-stage { animation:none; }
+  }
 </style>
 </body>
 </html>
