@@ -1640,7 +1640,7 @@
             </div>
 
             <div class="card-actions">
-              <button id="toggle-blur-btn" class="btn-neon btn-glass" type="button">Скрыть имя</button>
+              <button id="secret-send-btn" class="secret-send-button" type="button">Отправить ему QR-код</button>
             </div>
           </div>
         </div>
@@ -1648,7 +1648,6 @@
       <div id="secret-transfer-panel" class="secret-transfer-panel" style="display: none;">
         <div id="secret-transfer-title" class="secret-transfer-title" hidden></div>
         <div id="secret-transfer-hint" class="secret-transfer-hint" hidden></div>
-        <button id="secret-send-btn" class="secret-send-button" type="button">Отправить ему QR-код</button>
         <input id="secret-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
         <div id="secret-transfer-status" class="secret-transfer-status"></div>
         <div id="secret-inbox-wrap" class="secret-inbox-wrap" style="display: none;">
@@ -1740,8 +1739,6 @@
         holdBtn: "ЖМИ",
         backBadge: "ЦЕЛЬ РАСКРЫТА",
         copySuffix: "копировать",
-        hideName: "Скрыть имя",
-        showName: "Показать имя",
         shareInvite: "Пригласить друзей",
         secretTitle: "ТАЙНАЯ ПЕРЕДАЧА",
         secretHint: "Отправь получателю скриншот QR-кода. Твоё имя не показывается.",
@@ -1823,8 +1820,6 @@
         holdBtn: "HOLD",
         backBadge: "TARGET REVEALED",
         copySuffix: "copy",
-        hideName: "Hide name",
-        showName: "Show name",
         shareInvite: "Invite friends",
         secretTitle: "ANONYMOUS QR HANDOFF",
         secretHint: "Send your recipient a QR-code image. Your name stays hidden.",
@@ -1883,7 +1878,6 @@
 
     let appState = null;
     let isFlipped = false;
-    let isBlurred = false;
     let testBypassActive = false;
     let isDrawing = false;
     let hasLoadedOnce = false;
@@ -1997,7 +1991,6 @@
 
     const elReceiverName = document.getElementById("receiver-name");
     const elReceiverHandle = document.getElementById("receiver-handle");
-    const elToggleBlur = document.getElementById("toggle-blur-btn");
     const elSecretTransferPanel = document.getElementById("secret-transfer-panel");
     const elSecretSendBtn = document.getElementById("secret-send-btn");
     const elSecretTitle = document.getElementById("secret-transfer-title");
@@ -2076,7 +2069,6 @@
       elHoldBtnLabel.textContent = t("holdBtn");
 
       elBackBadge.textContent = t("backBadge");
-      elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
       elSecretTitle.textContent = t("secretTitle");
       elSecretHint.textContent = t("secretHint");
       elSecretSendBtn.setAttribute("aria-label", secretMessageState && secretMessageState.sent ? t("secretReplace") : t("secretSend"));
@@ -3152,15 +3144,6 @@
         e.preventDefault();
         cancelHold();
       }
-    });
-
-    // Close the revealed recipient card when the user taps outside its gold frame.
-    elToggleBlur.addEventListener("click", () => {
-      isBlurred = !isBlurred;
-      elReceiverName.classList.toggle("blurred", isBlurred);
-      elReceiverHandle.classList.toggle("blurred", isBlurred);
-      elToggleBlur.textContent = isBlurred ? t("showName") : t("hideName");
-      haptic("select");
     });
 
     function shareInviteLink() {
