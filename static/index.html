@@ -3268,7 +3268,7 @@
   </script>
 <div id="tree-modal" hidden>
   <div id="tree-stage"><img src="/static/tree.jpg" alt=""><div id="tree-balls"></div><div id="tree-title" hidden></div></div>
-  <button id="tree-close" type="button" aria-label="Назад">←</button>
+  <button id="tree-close" type="button" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
 </div>
 <script>
 (() => {
@@ -3294,9 +3294,15 @@
       return ball;
     }));
     $('tree-modal').hidden = false;
+    document.documentElement.classList.add('tree-modal-open');
+    document.body.classList.add('tree-modal-open');
   };
   $('tree-stage').onclick = () => document.querySelectorAll('.ball.big').forEach((x) => x.classList.remove('big'));
-  $('tree-close').onclick = () => { $('tree-modal').hidden = true; };
+  $('tree-close').onclick = () => {
+    $('tree-modal').hidden = true;
+    document.documentElement.classList.remove('tree-modal-open');
+    document.body.classList.remove('tree-modal-open');
+  };
 
 })();
 </script>
@@ -3305,11 +3311,12 @@
   #screen-lobby #garland-bar { display:flex !important; }
   .xmas-btn { display:block; width:100%; margin:12px 0; padding:15px; border:0; border-radius:16px; background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; font:700 15px Manrope,sans-serif; }
   .xmas-btn.ghost { background:none; border:1px solid rgba(226,184,112,.45); color:#f4dfb3; }
-  #tree-modal { position:fixed; inset:0; z-index:1000; overflow:hidden; overscroll-behavior:none; background:#06170f; text-align:center; }
-  #tree-modal, #tree-modal * { scrollbar-width:none; -ms-overflow-style:none; }
-  #tree-modal::-webkit-scrollbar, #tree-modal *::-webkit-scrollbar { display:none; width:0; height:0; }
+  html.tree-modal-open, body.tree-modal-open { overflow:hidden !important; height:100%; }
+  #tree-modal { position:fixed; inset:0; z-index:1000; overflow:hidden !important; overscroll-behavior:none; touch-action:none; background:#06170f; text-align:center; }
+  #tree-modal, #tree-modal * { scrollbar-width:none !important; -ms-overflow-style:none !important; }
+  #tree-modal::-webkit-scrollbar, #tree-modal *::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important; }
   #tree-modal[hidden] { display:none; }
-  #tree-stage { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(100vw, calc(100dvh * 756 / 1344)); max-height:100dvh; aspect-ratio:756 / 1344; container-type:inline-size; }
+  #tree-stage { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(100vw, calc(100svh * 756 / 1344)); height:min(100svh, calc(100vw * 1344 / 756)); aspect-ratio:756 / 1344; container-type:inline-size; }
   #tree-stage img { display:block; width:100%; height:100%; object-fit:contain; }
   #tree-title { position:absolute; top:8%; width:100%; color:#f4dfb3; font:500 6cqw Georgia,serif; text-shadow:0 2px 8px #000; }
   .ball { position:absolute; width:16cqw; aspect-ratio:180/212; margin:-9cqw 0 0 -8cqw; background:url('/static/balls.png') no-repeat 0 0 / 1200% 100%; filter:drop-shadow(0 4px 6px #000a); }
@@ -3319,7 +3326,8 @@
   @keyframes sway { from { rotate:-7deg; } to { rotate:7deg; } }
   .ball.big { z-index:5; scale:2.2; animation-play-state:paused; }
   .ball.big span { white-space:normal; overflow-wrap:anywhere; text-align:center; line-height:1.1; font-size:2.6cqw; }
-  #tree-close { position:fixed; top:50%; left:12px; right:auto; transform:translateY(-50%); width:42px; min-width:42px; height:42px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid #a8864f; background:rgba(10,34,22,.88); color:#f4dfb3; font:700 24px/1 Manrope,sans-serif; z-index:1001; cursor:pointer; }
+  #tree-close { position:fixed; top:max(14px,env(safe-area-inset-top)); left:14px; right:auto; transform:none; width:36px; min-width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid rgba(244,223,179,.28); background:rgba(5,22,15,.52); color:#f4dfb3; z-index:1001; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.18); }
+  #tree-close svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
   /* Финальные размеры основной кнопки лобби — после базовых стилей. */
   #screen-lobby .draw-play-btn {
@@ -3348,10 +3356,28 @@
     position:absolute;
     top:50%;
     left:50%;
-    width:min(360px,calc(100vw - 32px));
+    width:min(340px,calc(100vw - 32px),calc((100dvh - 48px) * 340 / 410));
     margin:0;
     transform:translate(-50%,-50%);
     animation:receiverCardFlyIn .48s cubic-bezier(.2,.85,.25,1.15) both;
+  }
+  #draw-result-section .flip-card {
+    height:min(410px,calc(100dvh - 48px));
+    min-height:0;
+  }
+  #draw-result-section .card-face {
+    padding:clamp(12px,2.6dvh,22px) clamp(12px,4vw,20px);
+    overflow:hidden;
+  }
+  #draw-result-section .mystery-art {
+    width:min(164px,22dvh);
+    height:min(164px,22dvh);
+    flex:0 1 auto;
+  }
+  #draw-result-section .reveal-box-thumb {
+    width:min(164px,20dvh);
+    height:min(164px,20dvh);
+    flex:0 1 auto;
   }
   #draw-result-section .secret-transfer-panel {
     position:absolute;
