@@ -1604,6 +1604,12 @@
       document.querySelector(".draws-create-title").textContent = currentLang === "ru" ? "Устрой обмен подарками" : "Start a gift exchange";
       document.querySelector(".draws-create-hint").textContent = currentLang === "ru" ? "Создай игру и пригласи друзей" : "Create a game and invite friends";
       elMyDrawsEmpty.textContent = currentLang === "ru" ? "Пока нет созданных игр." : "You have not created any games yet.";
+      elReceiverOpenBtn.textContent = currentLang === "ru" ? "Твой получатель" : "Your recipient";
+      elDrawPlayBtn.setAttribute("aria-label", currentLang === "ru" ? "Начать жеребьёвку" : "Start the draw");
+      elDrawPlayBtn.querySelector("span").textContent = currentLang === "ru" ? "Начать жеребьёвку" : "Start the draw";
+      document.getElementById("lobby-back-draws-btn").setAttribute("aria-label", currentLang === "ru" ? "Назад к моим розыгрышам" : "Back to my games");
+      document.getElementById("lobby-back-draws-btn").title = currentLang === "ru" ? "Назад" : "Back";
+      elSecretSendBtn.textContent = currentLang === "ru" ? "Отправить ему QR-код" : "Send them a QR code";
 
       elGarlandCap.textContent = t("garlandCap");
       elSlotsCap.textContent = t("slotsCap");
@@ -1623,6 +1629,9 @@
       document.querySelector('label[for="draw-budget-input"]').textContent = currentLang === "ru" ? "Бюджет подарка" : "Gift budget";
       document.querySelector('label[for="draw-rules-input"]').textContent = currentLang === "ru" ? "Подсказки" : "Hints";
       document.getElementById("draw-wishes-enabled").parentElement.lastChild.textContent = currentLang === "ru" ? " Разрешить пожелания участников" : " Allow participant wishes";
+      document.getElementById("draw-title-input").placeholder = currentLang === "ru" ? "Тайный Санта" : "Secret Santa";
+      document.getElementById("draw-budget-input").placeholder = currentLang === "ru" ? "Например, до 5000 ₽" : "For example, up to $50";
+      document.getElementById("draw-rules-input").placeholder = currentLang === "ru" ? "Например: без алкоголя, обмен подарками 30 декабря" : "For example: no alcohol, gift exchange on December 30";
       document.getElementById("draw-settings-save").textContent = currentLang === "ru" ? "ОК" : "Save";
       document.getElementById("receiver-wish-label").textContent = currentLang === "ru" ? "ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ" : "RECIPIENT'S WISH";
 
@@ -1922,7 +1931,9 @@
       const isOrganizer = Boolean(me.is_organizer);
       elLobbyAdminBox.style.display = (isOrganizer || isAdmin) ? "block" : "none";
       elDrawPlayBtn.hidden = !isOrganizer || Boolean(data && data.draw_done);
-      elAdminTitle.textContent = isOrganizer ? "УПРАВЛЕНИЕ РОЗЫГРЫШЕМ" : "АДМИНКА ТЕСТА";
+      elAdminTitle.textContent = isOrganizer
+        ? (currentLang === "ru" ? "УПРАВЛЕНИЕ РОЗЫГРЫШЕМ" : "DRAW MANAGEMENT")
+        : (currentLang === "ru" ? "АДМИНКА ТЕСТА" : "TEST ADMIN");
       elBtnToggleBypass.style.display = isAdmin ? "" : "none";
       elBtnResetPay.style.display = isAdmin ? "" : "none";
       elBtnResetRound.style.display = (isAdmin && isOrganizer) ? "" : "none";
@@ -2002,7 +2013,7 @@
 
     function renderDrawInfo(data) {
       const draw = (data && data.draw) || {};
-      elDrawInfoTitle.textContent = draw.title || "Тайный Санта";
+      elDrawInfoTitle.textContent = draw.title || (currentLang === "ru" ? "Тайный Санта" : "Secret Santa");
       elDrawInfoBudget.textContent = draw.budget ? (currentLang === "ru" ? "🎁 Бюджет: " : "🎁 Budget: ") + draw.budget : "";
       elDrawInfoRules.textContent = draw.rules ? (currentLang === "ru" ? "📌 Подсказки: " : "📌 Hints: ") + draw.rules : "";
       elWishEditor.style.display = draw.wishes_enabled && data.me && data.me.is_joined && !data.draw_done ? "block" : "none";
@@ -2179,7 +2190,7 @@
           const meta = document.createElement("span");
           meta.className = "my-draw-meta";
           const status = draw.status === "drawn"
-            ? (currentLang === "ru" ? "Жеребьёвка проведена" : "Draw completed")
+            ? (currentLang === "ru" ? "Пакуем подарки" : "Time to wrap gifts")
             : (currentLang === "ru" ? "Ждём участников" : "Waiting for participants");
           const participantCount = Number(draw.participants_count) || 0;
           const countMod100 = participantCount % 100;
