@@ -1375,7 +1375,8 @@
         secretWrongType: "Выбери изображение JPG, PNG или WEBP.",
         secretTooLarge: "Изображение должно быть не больше 5 МБ.",
         secretUploadFailed: "Не удалось отправить QR-код",
-        shareText: "Залетай в Secret Santa — поучаствуем в тайной жеребьёвке!",
+        shareText: "Залетай в Secret Santa — поучаствуй в тайной жеребьёвке!",
+        shareLobbyText: "Залетай в Secret Santa — тебя пригласили в нашу игру! Присоединяйся к розыгрышу 🎁",
         inviteCopied: "Ссылка-приглашение скопирована",
         inviteCopyErr: "Не удалось скопировать ссылку",
         handleCopied: (h) => `Скопировано: ${h}`,
@@ -1457,7 +1458,8 @@
         secretWrongType: "Choose a JPG, PNG or WEBP image.",
         secretTooLarge: "Image must be no larger than 5 MB.",
         secretUploadFailed: "Could not send QR code",
-        shareText: "Join Secret Santa — let's draw gift pairs!",
+        shareText: "Join Secret Santa and take part in a secret gift exchange!",
+        shareLobbyText: "Join Secret Santa — you've been invited to our game! Come join the draw 🎁",
         inviteCopied: "Invite link copied",
         inviteCopyErr: "Couldn't copy invite link",
         handleCopied: (h) => `Copied: ${h}`,
@@ -2663,16 +2665,19 @@
 
     function shareInviteLink() {
       haptic("impact", "light");
-      const inviteUrl =
+      const isLobbyInvite = Boolean(screens.lobby && screens.lobby.classList.contains("active"));
+      const gameInviteUrl =
         appState && typeof appState.invite_url === "string"
           ? appState.invite_url.trim()
           : "";
-      if (!inviteUrl || !/^https:\/\/t\.me\//i.test(inviteUrl)) {
+      if (!gameInviteUrl || !/^https:\/\/t\.me\//i.test(gameInviteUrl)) {
         showToast(t("inviteCopyErr"), true);
         return;
       }
 
-      const inviteText = t("shareText");
+      // Keep the draw payload only for invitations sent from that draw's lobby.
+      const inviteUrl = isLobbyInvite ? gameInviteUrl : gameInviteUrl.split("?")[0];
+      const inviteText = isLobbyInvite ? t("shareLobbyText") : t("shareText");
       const shareLink =
         "https://t.me/share/url?url=" +
         encodeURIComponent(inviteUrl) +
@@ -2691,7 +2696,6 @@
 
       showToast(t("inviteCopyErr"), true);
     }
-
     elLobbyInvite.addEventListener("click", shareInviteLink);
 
     document.getElementById("view-result-btn").addEventListener("click", () => {
