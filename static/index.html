@@ -3349,53 +3349,58 @@
   #screen-lobby .draw-play-btn::before { border-radius:12px; }
   #screen-lobby .draw-play-btn svg { width:18px; height:18px; flex-basis:18px; }
 
-  /* Карточка получателя: полностью помещается между верхней кнопкой и нижним краем. */
+  /* Карточка получателя: адаптация по высоте экрана, кнопка возврата всегда сверху. */
   #draw-result-section {
     position:fixed;
     inset:0;
     z-index:80;
+    box-sizing:border-box;
     max-width:none;
     margin:0;
-    padding:0;
-    overflow:hidden;
+    padding:calc(10px + env(safe-area-inset-top)) 0 16px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
     background:rgba(3,9,18,.88);
     -webkit-backdrop-filter:blur(9px);
     backdrop-filter:blur(9px);
   }
   #receiver-back-btn {
-    position:absolute;
-    z-index:3;
+    position:fixed;
+    z-index:5;
     top:max(10px,env(safe-area-inset-top));
     left:16px;
     min-height:40px;
     padding:8px 14px;
-    border:1px solid rgba(0,255,194,.42);
+    border:1px solid rgba(0,255,194,.5);
     border-radius:12px;
-    background:rgba(7,20,30,.92);
+    background:rgba(7,20,30,.96);
     color:#baffed;
     font:700 13px/1 Manrope,sans-serif;
     cursor:pointer;
+    box-shadow:0 4px 18px rgba(0,0,0,.35);
   }
   #receiver-back-btn:active { transform:scale(.97); }
   #draw-result-section .draw-stage {
-    position:absolute;
-    top:calc(50% + 24px);
-    left:50%;
-    width:min(340px,calc(100vw - 32px),calc((100dvh - 88px) * 340 / 410));
-    margin:0;
-    transform:translate(-50%,-50%);
-    animation:receiverCardFlyIn .48s cubic-bezier(.2,.85,.25,1.15) both;
+    position:relative;
+    top:auto;
+    left:auto;
+    width:min(340px,calc(100vw - 32px));
+    margin:max(54px,calc((100dvh - 104px - 410px)/2 + 54px)) auto 20px;
+    transform:none;
+    animation:receiverCardFlyIn .42s ease-out both;
   }
   #draw-result-section .flip-card {
-    height:min(410px,calc(100dvh - 88px));
+    height:min(410px,calc(100dvh - 104px));
     min-height:0;
   }
   #draw-result-section .card-face {
-    min-height:0;
     box-sizing:border-box;
+    min-height:0;
     padding:clamp(8px,1.8dvh,18px) clamp(10px,3vw,18px);
     overflow:hidden;
     gap:clamp(4px,1dvh,10px);
+    justify-content:space-evenly;
   }
   #draw-result-section .mystery-art {
     width:min(164px,18dvh);
@@ -3411,29 +3416,49 @@
     flex:0 1 auto;
   }
   #draw-result-section .hold-zone,
-  #draw-result-section .hold-svg { width:min(104px,12dvh); height:min(104px,12dvh); }
-  #draw-result-section .hold-zone { flex:0 0 auto; }
-  #draw-result-section .target-name { font-size:clamp(20px,5.5vw,28px); overflow-wrap:anywhere; }
-  #draw-result-section .card-actions { flex:0 0 auto; margin-top:4px; }
+  #draw-result-section .hold-svg {
+    width:min(104px,12dvh);
+    height:min(104px,12dvh);
+  }
+  #draw-result-section .hold-zone,
+  #draw-result-section .card-actions { flex:0 0 auto; }
+  #draw-result-section .card-actions { margin-top:4px; }
+  #draw-result-section .target-name {
+    font-size:clamp(20px,5.5vw,28px);
+    overflow-wrap:anywhere;
+  }
   #draw-result-section .secret-transfer-panel {
-    position:absolute;
-    left:50%;
-    bottom:max(8px,env(safe-area-inset-bottom));
+    position:relative;
+    left:auto;
+    bottom:auto;
     width:min(340px,calc(100vw - 32px));
-    max-height:22vh;
-    overflow-y:auto;
-    transform:translateX(-50%);
-    margin:0;
+    max-height:none;
+    overflow:visible;
+    transform:none;
+    margin:0 auto 20px;
   }
   @keyframes receiverCardFlyIn {
-    from { opacity:0; transform:translate(-50%,calc(-50% + 90px)) scale(.88); }
-    to { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    from { opacity:0; transform:translateY(28px) scale(.97); }
+    to { opacity:1; transform:translateY(0) scale(1); }
   }
   @media (max-height:560px) {
-    #draw-result-section .draw-stage { top:calc(50% + 22px); width:min(340px,calc(100vw - 32px),calc((100dvh - 76px) * 340 / 410)); }
-    #draw-result-section .flip-card { height:min(410px,calc(100dvh - 76px)); }
-    #draw-result-section .mystery-art { width:min(130px,15dvh); height:min(130px,15dvh); }
-    #draw-result-section .reveal-box-thumb { width:min(130px,14dvh); height:min(130px,14dvh); }
+    #draw-result-section .draw-stage {
+      width:min(340px,calc(100vw - 32px));
+      margin:54px auto 16px;
+    }
+    #draw-result-section .flip-card { height:calc(100dvh - 104px); }
+    #draw-result-section .mystery-art {
+      width:min(130px,15dvh);
+      height:min(130px,15dvh);
+    }
+    #draw-result-section .reveal-box-thumb {
+      width:min(130px,14dvh);
+      height:min(130px,14dvh);
+    }
+    #draw-result-section .card-face {
+      padding:7px 10px;
+      gap:3px;
+    }
   }
   @media (prefers-reduced-motion:reduce) {
     #draw-result-section .draw-stage { animation:none; }
