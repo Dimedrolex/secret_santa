@@ -1266,6 +1266,10 @@
     .app-shell:has(#screen-lobby.active) {
       padding:0 16px 24px;
     }
+    .app-shell:has(#screen-lobby.active) .hero-header,
+    body:has(#screen-lobby.active) .top-garland {
+      display:none !important;
+    }
     body:has(#screen-lobby.active) {
       background:#06130f;
     }
