@@ -2661,10 +2661,12 @@
       // Это не добавляет его в список участников.
       // После успешной жеребьёвки сразу показываем результат, в том числе
       // когда состояние обновилось без перезагрузки страницы.
-      if (data.draw_done) {
+      if (isInitialRender) {
+        // При каждом обычном открытии начинаем с главного экрана с ёлками.
+        // В существующий розыгрыш пользователь входит нажатием на сферу.
+        setActiveScreen("portal");
+      } else if (data.draw_done) {
         setActiveScreen("lobby");
-      } else if (isInitialRender) {
-        setActiveScreen(data.me && data.me.is_joined ? "lobby" : "portal");
       }
       if (data.draw_done) stopPolling();
       const drawKey = activeStartParam || "";
