@@ -482,15 +482,20 @@
       font-size: 14px;
     }
 
-    .garland-bar { position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:5px; min-height:66px; padding:18px 10px 10px; margin-bottom:18px; border:1px solid rgba(255,184,0,.13); border-radius:18px; overflow:hidden; background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.055),transparent 68%),linear-gradient(180deg,rgba(255,255,255,.025),rgba(7,11,22,.34)); }
-    .garland-wire { position:absolute; z-index:0; left:12px; right:12px; top:7px; height:25px; border-top:2px solid #9a8057; border-radius:0 0 50% 50% / 0 0 100% 100%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.8)); pointer-events:none; }
-    .bulb { position:relative; z-index:1; flex:0 1 17px; width:17px; height:27px; margin-top:7px; border:1px solid rgba(255,255,255,.17); border-radius:48% 48% 46% 46% / 38% 38% 62% 62%; background:radial-gradient(ellipse at 34% 23%,rgba(255,255,255,.22),transparent 28%),linear-gradient(145deg,#394052,#151c2c 72%); box-shadow:inset -2px -3px 5px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.25); transition:background .35s ease,box-shadow .35s ease,transform .35s ease; }
-    .bulb::before { content:""; position:absolute; left:4px; right:4px; top:-6px; height:7px; border-radius:2px 2px 1px 1px; background:repeating-linear-gradient(180deg,#c9b17e 0 1px,#75613f 1px 2px); box-shadow:0 1px 2px rgba(0,0,0,.5); }
-    .bulb::after { content:""; position:absolute; left:3px; top:4px; width:4px; height:10px; border-radius:50%; background:rgba(255,255,255,.42); filter:blur(.4px); }
-    .bulb.lit-mint { background:radial-gradient(ellipse at 34% 23%,#fff 0%,#cafff1 13%,#00ffc2 48%,#087b65 100%); border-color:#cafff1; box-shadow:0 0 8px rgba(0,255,194,.9),0 0 18px rgba(0,255,194,.55),inset -2px -3px 5px rgba(0,0,0,.2); transform:translateY(1px) scale(1.08); }
-    .bulb.lit-amber { background:radial-gradient(ellipse at 34% 23%,#fff8d8 0%,#ffe9a0 13%,#ffb800 48%,#98600b 100%); border-color:#ffe9a0; box-shadow:0 0 8px rgba(255,184,0,.9),0 0 18px rgba(255,184,0,.5),inset -2px -3px 5px rgba(0,0,0,.2); transform:translateY(1px) scale(1.08); }
-    .bulb.lit-rose { background:radial-gradient(ellipse at 34% 23%,#fff0f3 0%,#ffb7c5 15%,#ff4d6d 55%,#8e2038 100%); border-color:#ffd4dd; box-shadow:0 0 8px rgba(255,77,109,.85),0 0 18px rgba(255,77,109,.45); transform:translateY(1px) scale(1.08); }
-    .bulb.lit-blue { background:radial-gradient(ellipse at 34% 23%,#eefaff 0%,#b5eaff 15%,#54bfff 55%,#1d4f8d 100%); border-color:#d9f5ff; box-shadow:0 0 8px rgba(84,191,255,.85),0 0 18px rgba(84,191,255,.45); transform:translateY(1px) scale(1.08); }
+    .garland-bar { position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:clamp(3px,1.4vw,8px); min-height:76px; padding:23px 12px 11px; margin-bottom:18px; border:1px solid rgba(255,184,0,.16); border-radius:18px; overflow:hidden; background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.075),transparent 66%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(7,11,22,.4)); box-shadow:inset 0 1px 0 rgba(255,255,255,.045); }
+    .garland-wire { position:absolute; z-index:0; left:12px; right:12px; top:8px; height:30px; border-top:2px solid #b49a6b; border-radius:0 0 50% 50% / 0 0 100% 100%; filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)); pointer-events:none; }
+    .bulb { position:relative; z-index:1; flex:0 1 18px; width:18px; height:29px; margin-top:8px; border:1px solid rgba(255,255,255,.2); border-radius:48% 48% 47% 47% / 34% 34% 66% 66%; background:radial-gradient(ellipse at 34% 20%,rgba(255,255,255,.3),transparent 27%),linear-gradient(145deg,#485064 0%,#252d40 48%,#111827 100%); box-shadow:inset -2px -4px 6px rgba(0,0,0,.42),0 2px 5px rgba(0,0,0,.3); transition:background .35s ease,box-shadow .35s ease,transform .35s ease,filter .35s ease; }
+    .bulb::before { content:""; position:absolute; left:4px; right:4px; top:-7px; height:8px; border:1px solid rgba(236,211,157,.55); border-bottom:0; border-radius:3px 3px 1px 1px; background:repeating-linear-gradient(180deg,#d8c18e 0 1px,#806c49 1px 2px); box-shadow:0 1px 2px rgba(0,0,0,.65); }
+    .bulb::after { content:""; position:absolute; left:3px; top:4px; width:5px; height:12px; border-radius:60% 40% 60% 40%; background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.08)); filter:blur(.35px); transform:rotate(9deg); }
+    .bulb.lit-mint { background:radial-gradient(ellipse at 34% 20%,#fff 0%,#d8fff5 13%,#00ffc2 49%,#087b65 100%); border-color:#d5fff4; box-shadow:0 0 7px rgba(0,255,194,.95),0 0 17px rgba(0,255,194,.62),0 0 28px rgba(0,255,194,.2),inset -2px -3px 5px rgba(0,0,0,.2); transform:translateY(2px) scale(1.1); }
+    .bulb.lit-amber { background:radial-gradient(ellipse at 34% 20%,#fffdf0 0%,#fff0b5 13%,#ffb800 49%,#98600b 100%); border-color:#fff0b5; box-shadow:0 0 7px rgba(255,184,0,.95),0 0 17px rgba(255,184,0,.58),0 0 28px rgba(255,184,0,.18),inset -2px -3px 5px rgba(0,0,0,.2); transform:translateY(2px) scale(1.1); }
+    .bulb.lit-rose { background:radial-gradient(ellipse at 34% 20%,#fff7f8 0%,#ffcbd5 14%,#ff4d6d 55%,#8e2038 100%); border-color:#ffdce3; box-shadow:0 0 7px rgba(255,77,109,.9),0 0 17px rgba(255,77,109,.52),0 0 26px rgba(255,77,109,.16); transform:translateY(2px) scale(1.1); }
+    .bulb.lit-blue { background:radial-gradient(ellipse at 34% 20%,#fff 0%,#d6f3ff 14%,#54bfff 55%,#1d4f8d 100%); border-color:#e0f6ff; box-shadow:0 0 7px rgba(84,191,255,.9),0 0 17px rgba(84,191,255,.52),0 0 26px rgba(84,191,255,.16); transform:translateY(2px) scale(1.1); }
+    @media (prefers-reduced-motion: no-preference) {
+      .bulb.lit-mint,.bulb.lit-amber,.bulb.lit-rose,.bulb.lit-blue { animation: bulbGlow 3.2s ease-in-out infinite alternate; }
+      .bulb:nth-of-type(3n).lit-mint,.bulb:nth-of-type(3n).lit-amber,.bulb:nth-of-type(3n).lit-rose,.bulb:nth-of-type(3n).lit-blue { animation-delay:-1.4s; }
+    }
+    @keyframes bulbGlow { from { filter:brightness(.92); } to { filter:brightness(1.12); } }
 
     .slots-grid {
       display: grid;
@@ -920,7 +925,7 @@
     .draw-result-section { max-width:360px; margin:16px auto 0; }
     .draw-result-section .draw-stage { margin-top:0; }
     .secret-transfer-panel { max-width:340px; margin:12px auto 0; text-align:center; }
-    .secret-send-button { display:block; width:100%; min-height:48px; margin:10px auto 0; padding:12px 16px; border:1px solid rgba(190,255,239,.8); border-radius:15px; background:linear-gradient(115deg,#00ffc2,#00b98d); color:#041a17; box-shadow:0 6px 20px rgba(0,255,194,.2); font:800 13px/1.2 Manrope,sans-serif; cursor:pointer; transition:transform .15s ease,opacity .2s ease; }
+    .secret-send-button { display:block; width:100%; min-height:50px; margin:0 auto; padding:13px 16px; border:1px solid rgba(210,255,244,.9); border-radius:15px; background:linear-gradient(115deg,#19ffd0 0%,#00d6a6 54%,#00a980 100%); color:#041a17; box-shadow:0 6px 20px rgba(0,255,194,.22),inset 0 1px 0 rgba(255,255,255,.48); font:800 13px/1.2 Manrope,sans-serif; cursor:pointer; transition:transform .15s ease,opacity .2s ease,box-shadow .2s ease; }
     .secret-send-button:active { transform:scale(.98); }
     .secret-send-button:disabled { opacity:.45; cursor:not-allowed; }
     .secret-send-button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
@@ -1226,7 +1231,7 @@
       </div>
       <div id="secret-transfer-panel" class="secret-transfer-panel" style="display: none;">
         <div id="secret-transfer-title" class="secret-transfer-title" hidden></div>
-        <div id="secret-transfer-hint" class="secret-transfer-hint">Выбери QR-код, чтобы отправить его получателю.</div>
+        <div id="secret-transfer-hint" class="secret-transfer-hint" hidden></div>
         <button id="secret-send-btn" class="secret-send-button" type="button">Отправить ему QR-код</button>
         <input id="secret-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
         <div id="secret-transfer-status" class="secret-transfer-status"></div>
@@ -2587,19 +2592,6 @@
         cancelHold();
       }
     });
-
-    let touchStartX = 0;
-    elFlipCard.addEventListener("touchstart", (e) => {
-      touchStartX = e.touches[0].clientX;
-    }, { passive: true });
-
-    elFlipCard.addEventListener("touchend", (e) => {
-      if (isFlipped) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(dx) > 65) {
-        revealCard();
-      }
-    }, { passive: true });
 
     // Close the revealed recipient card when the user taps outside its gold frame.
     elToggleBlur.addEventListener("click", () => {
