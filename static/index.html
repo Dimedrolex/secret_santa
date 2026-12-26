@@ -537,6 +537,19 @@
     .draw-play-btn[hidden] { display:none; }
 
     .lobby-panel { position:relative; overflow:hidden; padding:20px 17px 18px; border:1px solid rgba(255,184,0,.2); background:radial-gradient(ellipse at 50% -12%,rgba(255,184,0,.12),transparent 48%),linear-gradient(155deg,rgba(24,31,51,.97),rgba(9,14,27,.97) 76%); box-shadow:0 18px 42px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06); }
+    .lobby-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:36px; margin-bottom:18px; }
+    .lobby-heading { display:flex; align-items:center; gap:10px; min-width:0; }
+    .lobby-status-tag { flex:0 0 auto; padding:5px 10px; border:1px solid rgba(0,255,194,.2); border-radius:999px; background:rgba(0,255,194,.07); color:var(--neon-mint); font-size:12px; font-weight:600; white-space:nowrap; }
+    .participants-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }
+    .participants-title-btn { display:inline-flex; align-items:center; padding:0; margin:0; border:0; background:transparent; color:#f3ce83; cursor:pointer; }
+    .participants-title-btn .section-cap { color:inherit; font:700 13px/1.3 "Space Grotesk",sans-serif; letter-spacing:.12em; }
+    .participants-heading .header-invite-btn { flex:0 0 34px; margin:0; }
+    .create-draw-card { width:min(100%,390px); max-height:min(88vh,720px); overflow:auto; text-align:left; }
+    .create-draw-card .confirm-modal-title { margin-bottom:16px; text-align:center; }
+    .create-draw-card .draw-field-label { display:block; margin:12px 0 6px; color:var(--text-muted); font-size:12px; }
+    .create-draw-card .draw-field { width:100%; }
+    .create-draw-card .draw-toggle { display:flex; align-items:center; gap:8px; margin:14px 0 18px; color:var(--text-muted); font-size:12px; }
+    .create-draw-card .confirm-modal-actions { margin-top:14px; }
     .lobby-panel::after { content:""; position:absolute; left:18px; right:18px; top:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,184,0,.65),rgba(0,255,194,.55),transparent); }
     .lobby-panel .garland-header:first-child { align-items:center; margin-bottom:8px; }
     .lobby-panel .garland-header:first-child .section-cap { color:#f3ce83; font:700 12px/1.3 "Space Grotesk",sans-serif; letter-spacing:.12em; text-transform:uppercase; }
@@ -1344,7 +1357,7 @@
   html:has(#screen-lobby.active), html:has(#screen-draws.active) { background:#06170f; }
   body:has(#screen-lobby.active) :is(.btn-admin, #lobby-invite-btn) { color:#f4dfb3; border-color:rgba(226,184,112,.45); background:rgba(8,28,18,.85); }
   body:has(#screen-lobby.active) #screen-lobby [class*=cost], body:has(#screen-lobby.active) [id$=draw-cost] { color:#f4dfb3; }
-  body:has(#screen-lobby.active) #lobby-invite-btn { margin-left:52px; }
+  body:has(#screen-lobby.active) #lobby-invite-btn { margin-left:0; }
 </style>
 </head>
 <body>
@@ -1473,7 +1486,7 @@
         </div>
       </div>
     </div>
-    <section id="screen-skeleton" class="screen active">
+    <section id="screen-skeleton" class="screen">
       <div class="glass-panel">
         <div class="skeleton-box" style="height: 20px; width: 45%; margin-bottom: 14px;"></div>
         <div class="skeleton-box" style="height: 46px; width: 100%; margin-bottom: 18px;"></div>
@@ -1492,7 +1505,7 @@
       </div>
     </section>
 
-    <section id="screen-portal" class="screen">
+    <section id="screen-portal" class="screen active">
       <div class="glass-panel portal-wrap">
         <img class="portal-art" src="/static/main-screen-en.png" alt="Secret Santa">
         <h2 id="portal-heading" class="portal-heading">SECRET SANTA</h2>
@@ -1539,28 +1552,25 @@
 
     <section id="screen-lobby" class="screen">
       <div class="glass-panel lobby-panel">
-        <div class="garland-header">
+        <div class="lobby-topline">
           <div class="lobby-heading">
             <button id="lobby-back-draws-btn" class="draw-back-arrow lobby-back-button" type="button" aria-label="Назад к моим розыгрышам" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button>
-            <span id="garland-cap" class="section-cap">ГИРЛЯНДА СБОРА</span>
+            <span id="garland-cap" class="section-cap">РОЗЫГРЫШ</span>
           </div>
+          <span id="lobby-status-tag" class="lobby-status-tag">Ожидание</span>
         </div>
-        <button id="lobby-invite-btn" class="header-invite-btn" type="button" aria-label="Пригласить друзей" title="Пригласить друзей">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
 
         <div id="garland-bar" class="garland-bar">
           <div class="garland-wire"></div>
         </div>
 
-        <div class="garland-header" style="margin-bottom: 10px;">
-          <span id="slots-cap" class="section-cap">СЛОТЫ УЧАСТНИКОВ</span>
-          <span id="lobby-status-tag" style="font-size: 12px; color: var(--neon-mint); font-weight: 600;">Ожидание</span>
+        <div class="participants-heading">
+          <button id="tree-open" class="participants-title-btn" type="button"><span id="slots-cap" class="section-cap">УЧАСТНИКИ</span></button>
+          <button id="lobby-invite-btn" class="header-invite-btn" type="button" aria-label="Пригласить друзей" title="Пригласить друзей">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
         </div>
-
         <div id="slots-grid" class="slots-grid"></div>
-        <button id="tree-open" class="xmas-btn" type="button">Участники на ёлке</button>
-        <button id="rules-toggle" class="xmas-btn ghost" type="button">Правила и настройки</button>
         <button id="receiver-open-btn" class="receiver-open-btn" type="button" hidden>Твой получатель</button>
 
         <p id="lobby-hint" class="lobby-note">Как только все зайдут, организатор запустит распределение пар.</p>
@@ -1656,6 +1666,22 @@
 
     
 
+    <div id="create-draw-modal" class="confirm-modal create-draw-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="create-draw-title">
+      <div class="confirm-modal-card create-draw-card">
+        <div id="create-draw-title" class="confirm-modal-title">Правила розыгрыша</div>
+        <label class="draw-field-label" for="new-draw-title">Название</label>
+        <input id="new-draw-title" class="draw-field" maxlength="80" value="Тайный Санта" />
+        <label class="draw-field-label" for="new-draw-budget">Бюджет подарка</label>
+        <input id="new-draw-budget" class="draw-field" maxlength="120" placeholder="Например, до 5000 ₽" />
+        <label class="draw-field-label" for="new-draw-rules">Правила и пожелания</label>
+        <textarea id="new-draw-rules" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
+        <label class="draw-toggle"><input id="new-draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
+        <div class="confirm-modal-actions">
+          <button id="create-draw-cancel" class="btn-neon btn-glass" type="button">Отмена</button>
+          <button id="create-draw-confirm" class="btn-neon btn-amber" type="button">Подтвердить</button>
+        </div>
+      </div>
+    </div>
     <div id="delete-draw-modal" class="confirm-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="delete-draw-title"><div class="confirm-modal-card"><div id="delete-draw-title" class="confirm-modal-title">Удалить розыгрыш?</div><div id="delete-draw-message" class="confirm-modal-message">Он исчезнет из списка, а старая ссылка перестанет работать.</div><div class="confirm-modal-actions"><button id="delete-draw-cancel" class="btn-neon btn-glass" type="button">Отмена</button><button id="delete-draw-confirm" class="btn-neon btn-amber" type="button">Удалить</button></div></div></div>
     <div id="status-toast" class="status-toast"></div>
   </div>
@@ -1687,7 +1713,7 @@
         createDraw: "Новая игра",
         portalCountHint: (n) => `В лобби уже участников: ${n}`,
         garlandCap: "ГИРЛЯНДА СБОРА",
-        slotsCap: "СЛОТЫ УЧАСТНИКОВ",
+        slotsCap: "УЧАСТНИКИ",
         waiting: "Ожидание",
         slotFree: "Свободно",
         drawClosedTag: "Жеребьёвка закрыта",
@@ -1770,7 +1796,7 @@
         createDraw: "Create new game",
         portalCountHint: (n) => `Players in lobby: ${n}`,
         garlandCap: "GARLAND METER",
-        slotsCap: "PLAYER SLOTS",
+        slotsCap: "PARTICIPANTS",
         waiting: "Waiting",
         slotFree: "Open slot",
         drawClosedTag: "Draw closed",
@@ -1921,6 +1947,13 @@
     const elMyDrawsList = document.getElementById("my-draws-list");
     const elMyDrawsEmpty = document.getElementById("my-draws-empty");
     const elCreateDrawFromList = document.getElementById("create-draw-from-list");
+    const elCreateDrawModal = document.getElementById("create-draw-modal");
+    const elCreateDrawTitle = document.getElementById("new-draw-title");
+    const elCreateDrawBudget = document.getElementById("new-draw-budget");
+    const elCreateDrawRules = document.getElementById("new-draw-rules");
+    const elCreateDrawWishes = document.getElementById("new-draw-wishes-enabled");
+    const elCreateDrawConfirm = document.getElementById("create-draw-confirm");
+    const elCreateDrawCancel = document.getElementById("create-draw-cancel");
 
     const elGarlandCap = document.getElementById("garland-cap");
     const elSlotsCap = document.getElementById("slots-cap");
@@ -2092,17 +2125,45 @@
       elToast.textContent = msg || "";
     }
 
+    function closeCreateRules() {
+      elCreateDrawModal.style.display = "none";
+      if (tg && tg.BackButton && screens.portal.classList.contains("active")) tg.BackButton.hide();
+    }
+
+    function handleAppBack() {
+      const treeModal = document.getElementById("tree-modal");
+      if (treeModal && !treeModal.hidden) {
+        treeModal.hidden = true;
+        return;
+      }
+      if (elCreateDrawModal && elCreateDrawModal.style.display !== "none") {
+        closeCreateRules();
+        return;
+      }
+      if (screens.lobby.classList.contains("active")) {
+        setActiveScreen("draws");
+        loadMyDraws();
+      } else if (screens.draws.classList.contains("active")) {
+        setActiveScreen("portal");
+      }
+    }
+
     function setActiveScreen(name) {
       Object.entries(screens).forEach(([key, node]) => {
         node.classList.toggle("active", key === name);
       });
-      if (elSharedPanel) {
-        elSharedPanel.style.display = name === "lobby" ? "block" : "none";
-      }
+      if (elSharedPanel) elSharedPanel.style.display = name === "lobby" ? "block" : "none";
       if (elLobbyInvite) elLobbyInvite.hidden = false;
       if (tg && tg.MainButton && name !== "lobby") tg.MainButton.hide();
       if (tg && tg.MainButton && name === "lobby" && appState) updateMainButton(appState);
+      if (tg && tg.BackButton) {
+        if (name === "portal" && elCreateDrawModal.style.display === "none") tg.BackButton.hide();
+        else tg.BackButton.show();
+      }
     }
+
+    if (tg && tg.BackButton && typeof tg.BackButton.onClick === "function") tg.BackButton.onClick(handleAppBack);
+    window.addEventListener("keydown", (event) => { if (event.key === "Escape") handleAppBack(); });
 
     const snowCanvas = document.getElementById("snow-canvas");
     const snowCtx = snowCanvas.getContext("2d");
@@ -2482,10 +2543,13 @@
         receiverCardDrawKey = drawKey;
         receiverCardVisible = false;
       }
-      if (data.receiver_revealed) receiverCardVisible = true;
       const hasReceiver = Boolean(data.draw_done && data.receiver);
-      elReceiverOpenBtn.hidden = false;
-      elReceiverOpenBtn.disabled = false;
+      elReceiverOpenBtn.hidden = !hasReceiver;
+      elReceiverOpenBtn.disabled = !hasReceiver;
+      elReceiverOpenBtn.textContent = receiverCardVisible
+        ? (currentLang === "ru" ? "Скрыть карточку" : "Hide recipient")
+        : (currentLang === "ru" ? "Твой получатель" : "Your recipient");
+      elReceiverOpenBtn.setAttribute("aria-expanded", String(Boolean(hasReceiver && receiverCardVisible)));
       elDrawResultSection.style.display = hasReceiver && receiverCardVisible ? "block" : "none";
       if (hasReceiver) {
         elReceiverName.textContent = data.receiver.full_name;
@@ -2509,8 +2573,8 @@
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
         elSecretTransferPanel.style.display = "none";
-        elReceiverOpenBtn.hidden = false;
-        elReceiverOpenBtn.disabled = false;
+        elReceiverOpenBtn.hidden = true;
+        elReceiverOpenBtn.disabled = true;
         receiverCardVisible = false;
         elDrawResultSection.style.display = "none";
       }
@@ -2931,13 +2995,29 @@
     elPortalOrb.addEventListener("click", handleJoin);
     elFallbackJoin.addEventListener("click", handleJoin);
 
+    function openCreateRules() {
+      elCreateDrawTitle.textContent = currentLang === "ru" ? "Правила розыгрыша" : "Draw rules";
+      elCreateDrawCancel.textContent = currentLang === "ru" ? "Отмена" : "Cancel";
+      elCreateDrawConfirm.textContent = currentLang === "ru" ? "Подтвердить и создать" : "Confirm and create";
+      elCreateDrawModal.style.display = "flex";
+      if (tg && tg.BackButton) tg.BackButton.show();
+    }
+
     async function createDraw() {
-      if (!initData || elCreateDraw.disabled) return;
-      elCreateDraw.disabled = true;
+      if (!initData || elCreateDrawConfirm.disabled) return;
+      const title = elCreateDrawTitle.value.trim();
+      if (!title) {
+        showToast(currentLang === "ru" ? "Укажи название розыгрыша" : "Enter a draw title", true);
+        return;
+      }
+      elCreateDrawConfirm.disabled = true;
       elCreateDrawFromList.disabled = true;
       showToast("");
       try {
-        const created = await api("/api/draws", "POST", { init_data: initData });
+        const created = await api("/api/draws", "POST", {
+          init_data: initData, title, budget: elCreateDrawBudget.value.trim(),
+          rules: elCreateDrawRules.value.trim(), wishes_enabled: elCreateDrawWishes.checked
+        });
         if (typeof created.start_param !== "string" || !created.start_param.startsWith("join_")) {
           throw new Error(t("badJsonErr"));
         }
@@ -2947,36 +3027,39 @@
         elDrawResultSection.style.display = "none";
         isFlipped = false;
         elFlipCard.classList.remove("flipped");
-        hasLoadedOnce = false;
-        setActiveScreen("skeleton");
+        closeCreateRules();
+        setActiveScreen("lobby");
         await loadState();
-        if (appState && !appState.draw_done) setActiveScreen("lobby");
         showToast(currentLang === "ru" ? "Розыгрыш создан" : "Draw created");
         haptic("notify", "success");
       } catch (err) {
         showToast(err.message, true);
       } finally {
-        elCreateDraw.disabled = false;
+        elCreateDrawConfirm.disabled = false;
         elCreateDrawFromList.disabled = false;
       }
     }
 
-    // «Новая игра» только открывает список/экран игр. Создание происходит
-    // отдельным явным нажатием «Создать» внутри этого экрана.
     elCreateDraw.addEventListener("click", loadMyDraws);
-    elCreateDrawFromList.addEventListener("click", createDraw);
+    elCreateDrawFromList.addEventListener("click", openCreateRules);
+    elCreateDrawConfirm.addEventListener("click", createDraw);
+    elCreateDrawCancel.addEventListener("click", closeCreateRules);
+    elCreateDrawModal.addEventListener("click", (event) => {
+      if (event.target === elCreateDrawModal) closeCreateRules();
+    });
 
     let receiverCardVisible = false;
     let receiverCardDrawKey = null;
 
     function openReceiverCard() {
-      if (!appState || !appState.draw_done || !appState.receiver) {
-        showToast(currentLang === "ru" ? "Карточка получателя откроется после жеребьёвки." : "The recipient card will be available after the draw.");
-        return;
-      }
-      receiverCardVisible = true;
-      elDrawResultSection.style.display = "block";
-      elSecretTransferPanel.style.display = isFlipped ? "block" : "none";
+      if (!appState || !appState.draw_done || !appState.receiver) return;
+      receiverCardVisible = !receiverCardVisible;
+      elDrawResultSection.style.display = receiverCardVisible ? "block" : "none";
+      elSecretTransferPanel.style.display = receiverCardVisible && isFlipped ? "block" : "none";
+      elReceiverOpenBtn.textContent = receiverCardVisible
+        ? (currentLang === "ru" ? "Скрыть карточку" : "Hide recipient")
+        : (currentLang === "ru" ? "Твой получатель" : "Your recipient");
+      elReceiverOpenBtn.setAttribute("aria-expanded", String(receiverCardVisible));
       haptic("select");
     }
 
@@ -3257,7 +3340,7 @@
     bootApp();
   </script>
 <div id="tree-modal" hidden>
-  <div id="tree-stage"><img src="/static/tree.jpg" alt=""><div id="tree-balls"></div><div id="tree-title"></div></div>
+  <div id="tree-stage"><img src="/static/tree.jpg" alt=""><div id="tree-balls"></div><div id="tree-title" hidden></div></div>
   <button id="tree-close" type="button" aria-label="Закрыть">✕</button>
 </div>
 <script>
@@ -3269,7 +3352,7 @@
   $('tree-open').onclick = () => {
     const list = window.treeNames || [];
     const shown = list.length > spots.length ? [...list.slice(0, spots.length - 1), '+' + (list.length - spots.length + 1)] : list;
-    $('tree-title').textContent = 'Участников: ' + list.length;
+
     $('tree-balls').replaceChildren(...shown.map((name, i) => {
       const ball = document.createElement('div'); ball.className = 'ball';
       ball.style.cssText = `left:${spots[i][0]}%;top:${spots[i][1]}%;background-position:${(i % 12) * 100 / 11}% 0`;
@@ -3287,11 +3370,11 @@
   };
   $('tree-stage').onclick = () => document.querySelectorAll('.ball.big').forEach((x) => x.classList.remove('big'));
   $('tree-close').onclick = () => { $('tree-modal').hidden = true; };
-  $('rules-toggle').onclick = () => document.body.classList.toggle('show-rules');
+
 })();
 </script>
 <style>
-  #screen-lobby :is(#garland-bar, #slots-grid, #slots-cap, #garland-cap) { display:none !important; }
+  #screen-lobby :is(#garland-bar, #slots-grid) { display:none !important; }
   body:not(.show-rules) #shared-actions-panel { display:none !important; }
   .xmas-btn { display:block; width:100%; margin:12px 0; padding:15px; border:0; border-radius:16px; background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; font:700 15px Manrope,sans-serif; }
   .xmas-btn.ghost { background:none; border:1px solid rgba(226,184,112,.45); color:#f4dfb3; }
