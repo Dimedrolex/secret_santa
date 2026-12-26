@@ -74,6 +74,12 @@ def init_game_db() -> None:
     with open_db() as conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS draw_secret_messages (\n            id BIGSERIAL PRIMARY KEY,\n            draw_id BIGINT NOT NULL REFERENCES draws(id) ON DELETE CASCADE,\n            sender_id BIGINT NOT NULL,\n            receiver_id BIGINT NOT NULL,\n            mime_type TEXT NOT NULL,\n            file_name TEXT,\n            image_blob BYTEA NOT NULL,\n            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n            UNIQUE (draw_id, sender_id)\n        )""")
         conn.execute("ALTER TABLE public.draw_secret_messages ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ")
+        conn.execute("""CREATE TABLE IF NOT EXISTS draw_result_reveals (
+            draw_id BIGINT NOT NULL REFERENCES draws(id) ON DELETE CASCADE,
+            user_id BIGINT NOT NULL,
+            revealed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (draw_id, user_id)
+        )""")
         row = conn.execute(
             "SELECT id FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
         ).fetchone()
@@ -321,6 +327,13 @@ async def api_state(
                     "id": rec["user_id"], "full_name": rec["full_name"],
                     "username": rec["username"], "wish_text": wish["wish_text"] if wish else None,
                 }
+        receiver_revealed = False
+        if receiver_obj:
+            reveal_row = conn.execute(
+                "SELECT 1 FROM draw_result_reveals WHERE draw_id = %s AND user_id = %s",
+                (draw["id"], user_id),
+            ).fetchone()
+            receiver_revealed = reveal_row is not None
         count = len(users)
         stars = calc_draw_stars(count)
         admin_flag = is_admin_user(user_id)
@@ -336,6 +349,7 @@ async def api_state(
         # The configured administrator is exempt from the Stars fee.
         "draw_stars": None if admin_flag else stars, "invite_url": invite_url(draw["invite_code"]),
         "receiver": receiver_obj,
+        "receiver_revealed": receiver_revealed,
         "me": {
             "id": user_id, "full_name": me_row["full_name"] if me_row else f"Игрок {user_id}",
             "username": me_row["username"] if me_row else None,
@@ -572,6 +586,34 @@ async def api_draw(
             conn.rollback()
             raise
     return {"ok": True, "stars_charged": required}
+
+
+@app.post("/api/draw/reveal")
+async def api_reveal_draw_result(
+    body: ActionPayload,
+    x_telegram_init_data: str | None = Header(default=None),
+    x_telegram_start_param: str | None = Header(default=None),
+):
+    raw = body.init_data or x_telegram_init_data or ""
+    user_id = verify_and_get_user_id(raw)
+    code = parse_draw_code(raw, x_telegram_start_param)
+    with closing(get_db()) as conn:
+        draw = get_draw(conn, code)
+        if not draw or draw["status"] != "drawn":
+            raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
+        pair = conn.execute(
+            "SELECT 1 FROM draw_pairs WHERE draw_id = %s AND giver_id = %s",
+            (draw["id"], user_id),
+        ).fetchone()
+        if not pair:
+            raise HTTPException(status_code=403, detail="У тебя нет получателя в этом розыгрыше")
+        conn.execute(
+            """INSERT INTO draw_result_reveals (draw_id, user_id)
+               VALUES (%s, %s) ON CONFLICT (draw_id, user_id) DO NOTHING""",
+            (draw["id"], user_id),
+        )
+        conn.commit()
+    return {"ok": True}
 
 
 @app.post("/api/secret-message")
