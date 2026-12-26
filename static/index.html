@@ -2067,7 +2067,8 @@
       }
       if (data.receiver_revealed) receiverCardVisible = true;
       const hasReceiver = Boolean(data.draw_done && data.receiver);
-      elReceiverOpenBtn.hidden = !hasReceiver;
+      elReceiverOpenBtn.hidden = false;
+      elReceiverOpenBtn.disabled = !hasReceiver;
       elDrawResultSection.style.display = hasReceiver && receiverCardVisible ? "block" : "none";
       if (hasReceiver) {
         elReceiverName.textContent = data.receiver.full_name;
