@@ -2163,7 +2163,6 @@
     }
 
     if (tg && tg.BackButton && typeof tg.BackButton.onClick === "function") tg.BackButton.onClick(handleAppBack);
-    window.addEventListener("keydown", (event) => { if (event.key === "Escape") handleAppBack(); });
 
     const snowCanvas = document.getElementById("snow-canvas");
     const snowCtx = snowCanvas.getContext("2d");
