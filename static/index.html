@@ -211,20 +211,23 @@
     .new-game-bauble::after { content:""; position:absolute; top:-15px; left:calc(50% - 1px); width:2px; height:7px; background:#e4d19c; }
     .new-game-bauble:active { transform:scale(.94); }
     .new-game-bauble:disabled { opacity:.55; cursor:wait; }
-    .my-draws-list { display:flex; flex-direction:column; gap:11px; margin-top:17px; }
-    .my-draw-row { position:relative; display:flex; align-items:center; gap:9px; min-height:82px; padding:7px 8px 7px 14px; border:1px solid rgba(205,226,213,.12); border-radius:19px; background:radial-gradient(ellipse at 0% 50%,rgba(0,255,194,.055),transparent 48%),linear-gradient(115deg,rgba(29,57,54,.68),rgba(14,25,35,.82)); box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 7px 18px rgba(0,0,0,.13); overflow:hidden; transition:border-color .18s ease,background .18s ease,transform .18s ease; }
-    .my-draw-row::before { content:""; position:absolute; left:0; top:15px; bottom:15px; width:3px; border-radius:0 3px 3px 0; background:linear-gradient(180deg,#d9c17f,#55b69b); opacity:.95; }
-    .my-draw-row::after { content:""; position:absolute; right:51px; top:50%; width:34px; height:34px; border:1px solid rgba(226,205,151,.08); border-radius:50%; transform:translateY(-50%); pointer-events:none; }
-    .my-draw-item { position:relative; z-index:1; flex:1; min-width:0; text-align:left; padding:12px 10px; border:0; border-radius:12px; background:transparent; color:var(--text-main); cursor:pointer; }
+    .my-draws-list { display:flex; flex-direction:column; gap:12px; margin-top:18px; }
+    .my-draw-row { position:relative; display:flex; align-items:center; gap:8px; min-height:88px; padding:8px 9px 8px 13px; border:1px solid rgba(213,229,216,.14); border-radius:21px; background:radial-gradient(ellipse at 0% 0%,rgba(217,193,127,.10),transparent 48%),linear-gradient(125deg,rgba(28,62,55,.78),rgba(11,22,33,.94) 76%); box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 10px 24px rgba(0,0,0,.19); overflow:hidden; transition:border-color .18s ease,transform .18s ease; }
+    .my-draw-row::before { content:""; position:absolute; left:0; top:17px; bottom:17px; width:3px; border-radius:0 3px 3px 0; background:linear-gradient(180deg,#f0d99d,#69bda3); }
+    .my-draw-item { position:relative; z-index:1; flex:1; min-width:0; text-align:left; padding:12px 10px 12px 10px; border:0; border-radius:13px; background:transparent; color:var(--text-main); cursor:pointer; }
     .my-draw-item:active { background:rgba(255,255,255,.055); }
     .my-draw-name { display:block; font-size:15px; font-weight:750; line-height:1.35; letter-spacing:.005em; overflow-wrap:anywhere; }
-    .my-draw-meta { display:block; margin-top:7px; font-size:11px; line-height:1.35; color:#a9c1b8; letter-spacing:.015em; }
-    .my-draw-delete { position:relative; z-index:2; flex:0 0 38px; align-self:center; width:38px; height:38px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,132,152,.2); border-radius:13px; background:rgba(255,77,109,.055); color:#ff9aa9; cursor:pointer; }
+    .my-draw-meta { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:9px; font-size:10px; line-height:1.3; letter-spacing:.015em; }
+    .my-draw-status { display:inline-flex; align-items:center; gap:5px; min-height:22px; padding:3px 8px; border:1px solid rgba(221,201,151,.17); border-radius:999px; background:rgba(221,201,151,.07); color:#e8d5a7; font-weight:700; }
+    .my-draw-status::before { content:""; width:5px; height:5px; flex:0 0 5px; border-radius:50%; background:#d9bd7d; box-shadow:0 0 7px rgba(217,189,125,.45); }
+    .my-draw-status.is-drawn { border-color:rgba(105,189,163,.22); background:rgba(105,189,163,.08); color:#9dd8c4; }
+    .my-draw-status.is-drawn::before { background:#79c9ae; box-shadow:0 0 7px rgba(121,201,174,.5); }
+    .my-draw-count { color:#a9c1b8; font-weight:600; }
+    .my-draw-delete { position:relative; z-index:2; flex:0 0 38px; align-self:center; width:38px; height:38px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,132,152,.18); border-radius:13px; background:rgba(255,77,109,.045); color:#d99aa5; cursor:pointer; }
     .my-draw-delete:active { transform:scale(.94); background:rgba(255,77,109,.18); }
     .my-draw-delete:disabled { opacity:.45; cursor:wait; }
-    .my-draw-delete svg { width:19px; height:19px; pointer-events:none; }
-    #my-draws-empty { padding:18px 14px; border:1px dashed rgba(205,226,213,.17); border-radius:18px; background:rgba(255,255,255,.018); color:#a9c1b8; text-align:center; }
-
+    .my-draw-delete svg { width:18px; height:18px; pointer-events:none; }
+    #my-draws-empty { padding:20px 14px; border:1px dashed rgba(205,226,213,.2); border-radius:19px; background:radial-gradient(ellipse at 50% 0%,rgba(217,193,127,.07),transparent 70%),rgba(255,255,255,.018); color:#b8c9c0; text-align:center; }
     .shared-actions-panel {
       margin-bottom: 14px;
     }
@@ -2440,9 +2443,14 @@
           name.textContent = draw.title || (currentLang === "ru" ? "Тайный Санта" : "Secret Santa");
           const meta = document.createElement("span");
           meta.className = "my-draw-meta";
-          const status = draw.status === "drawn"
+          const status = document.createElement("span");
+          const isDrawn = draw.status === "drawn";
+          status.className = "my-draw-status" + (isDrawn ? " is-drawn" : "");
+          status.textContent = isDrawn
             ? (currentLang === "ru" ? "Пакуем подарки" : "Time to wrap gifts")
             : (currentLang === "ru" ? "Ждём участников" : "Waiting for participants");
+          const count = document.createElement("span");
+          count.className = "my-draw-count";
           const participantCount = Number(draw.participants_count) || 0;
           const countMod100 = participantCount % 100;
           const countMod10 = participantCount % 10;
@@ -2451,7 +2459,8 @@
             : countMod10 === 1 ? "участник"
             : countMod10 >= 2 && countMod10 <= 4 ? "участника"
             : "участников";
-          meta.textContent = status + " · " + participantCount + (currentLang === "ru" ? " " + participantWord : " participants");
+          count.textContent = participantCount + (currentLang === "ru" ? " " + participantWord : " participants");
+          meta.append(status, count);
           button.append(name, meta);
           button.addEventListener("click", async () => {
             activeStartParam = draw.start_param;
