@@ -344,10 +344,6 @@
     .draw-settings-form { margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
     .draw-field-label { display:block; color:var(--text-muted); font-size:11px; font-weight:700; letter-spacing:.06em; }
     .draw-toggle { display:flex; align-items:center; gap:9px; color:var(--text-main); font-size:12px; margin:8px 0 10px; }
-    .draw-wish { margin-top: 8px; padding-top: 8px; border-top:1px solid rgba(255,255,255,.1); }
-    .draw-wish-label { color:var(--neon-mint); font:700 12px/1.3 "Space Grotesk",sans-serif; letter-spacing:.08em; text-transform:uppercase; }
-    #wish-input { min-height:54px; height:54px; margin:5px 0 2px; padding:8px 10px; resize:vertical; }
-    .wish-save-status { min-height: 0; margin-top: 2px; color: var(--text-muted); font-size: 11px; text-align: center; }
     .qr-alert {
       display: none; width: 100%; margin: 0 0 14px; padding: 14px 16px;
       border: 1px solid rgba(255,184,0,.75); border-radius: 16px;
@@ -1451,11 +1447,6 @@
         <div id="draw-info-title" class="draw-info-line"></div>
         <div id="draw-info-budget" class="draw-info-line"></div>
         <div id="draw-info-rules" class="draw-info-line"></div>
-        <div id="wish-editor" class="draw-wish" style="display:none;">
-          <div id="wish-editor-label" class="draw-wish-label">МОИ ПОЖЕЛАНИЯ</div>
-          <textarea id="wish-input" class="draw-field" rows="2" maxlength="500" placeholder="Что тебе было бы приятно получить?"></textarea>
-          <div id="wish-save-status" class="wish-save-status" aria-live="polite"></div>
-        </div>
         <div id="draw-settings-controls" style="display:none;">
           <div class="draw-settings-form">
             <label class="draw-field-label" for="draw-title-input">Название</label>
@@ -1464,7 +1455,6 @@
             <input id="draw-budget-input" class="draw-field" maxlength="120" placeholder="Например, до 5000 ₽" />
             <label class="draw-field-label" for="draw-rules-input">Подсказки</label>
             <textarea id="draw-rules-input" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
-            <label class="draw-toggle"><input id="draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
             <button id="draw-settings-save" class="btn-neon btn-mint" type="button">ОК</button>
           </div>
         </div>
@@ -1633,10 +1623,6 @@
               <div id="receiver-handle-wrap" style="min-height: 30px; margin-top: 4px;">
                 <span id="receiver-handle" class="handle-chip" style="display: none;"></span>
               </div>
-              <div id="receiver-wish-wrap" class="draw-wish" style="display:none; text-align:left;">
-                <div id="receiver-wish-label" class="draw-wish-label">ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ</div>
-                <div id="receiver-wish-text" class="draw-info-line"></div>
-              </div>
             </div>
 
             <div class="card-actions">
@@ -1667,9 +1653,8 @@
         <input id="new-draw-title" class="draw-field" maxlength="80" value="Тайный Санта" />
         <label class="draw-field-label" for="new-draw-budget">Бюджет подарка</label>
         <input id="new-draw-budget" class="draw-field" maxlength="120" placeholder="Например, до 5000 ₽" />
-        <label class="draw-field-label" for="new-draw-rules">Правила и пожелания</label>
+        <label class="draw-field-label" for="new-draw-rules">Подсказки</label>
         <textarea id="new-draw-rules" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
-        <label class="draw-toggle"><input id="new-draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
         <div class="confirm-modal-actions">
           <button id="create-draw-cancel" class="btn-neon btn-glass" type="button">Отмена</button>
           <button id="create-draw-confirm" class="btn-neon btn-amber" type="button">Подтвердить</button>
@@ -1748,9 +1733,6 @@
         secretReceived: "Тебе передали QR-код",
         qrAlertTitle: "Тебе передали QR-код!",
         qrAlertHint: "Нажми, чтобы открыть и посмотреть его",
-        wishSaving: "Сохраняем пожелание…",
-        wishSaved: "Пожелание сохранено",
-        wishSaveFailed: "Не удалось сохранить. Проверь соединение и повтори.",
         secretSending: "Отправляем QR-код…",
         secretWrongType: "Выбери изображение JPG, PNG или WEBP.",
         secretTooLarge: "Изображение должно быть не больше 5 МБ.",
@@ -1829,9 +1811,6 @@
         secretReceived: "You received a QR code",
         qrAlertTitle: "You've received a QR code!",
         qrAlertHint: "Tap to open and view it",
-        wishSaving: "Saving your wish…",
-        wishSaved: "Wish saved",
-        wishSaveFailed: "Couldn't save. Check your connection and try again.",
         secretSending: "Sending QR code…",
         secretWrongType: "Choose a JPG, PNG or WEBP image.",
         secretTooLarge: "Image must be no larger than 5 MB.",
@@ -1885,10 +1864,6 @@
     let isPollingLoopActive = false;
     let pollTimeout = null;
     let isOnline = navigator.onLine;
-    let wishSaveTimer = null;
-    let wishSaveInFlight = false;
-    let wishSavePending = false;
-    let wishLastSavedValue = null;
 
     const screens = {
       skeleton: document.getElementById("screen-skeleton"),
@@ -1941,7 +1916,6 @@
     const elCreateDrawTitle = document.getElementById("new-draw-title");
     const elCreateDrawBudget = document.getElementById("new-draw-budget");
     const elCreateDrawRules = document.getElementById("new-draw-rules");
-    const elCreateDrawWishes = document.getElementById("new-draw-wishes-enabled");
     const elCreateDrawConfirm = document.getElementById("create-draw-confirm");
     const elCreateDrawCancel = document.getElementById("create-draw-cancel");
 
@@ -1963,9 +1937,6 @@
     const elDrawInfoTitle = document.getElementById("draw-info-title");
     const elDrawInfoBudget = document.getElementById("draw-info-budget");
     const elDrawInfoRules = document.getElementById("draw-info-rules");
-    const elWishEditor = document.getElementById("wish-editor");
-    const elWishInput = document.getElementById("wish-input");
-     const elWishSaveStatus = document.getElementById("wish-save-status");
     const elQrAlert = document.getElementById("qr-alert");
     const elQrAlertTitle = document.getElementById("qr-alert-title");
     const elQrAlertHint = document.getElementById("qr-alert-hint");
@@ -1974,10 +1945,7 @@
     const elDrawTitleInput = document.getElementById("draw-title-input");
     const elDrawBudgetInput = document.getElementById("draw-budget-input");
     const elDrawRulesInput = document.getElementById("draw-rules-input");
-    const elDrawWishesEnabled = document.getElementById("draw-wishes-enabled");
     const elDrawSettingsSave = document.getElementById("draw-settings-save");
-    const elReceiverWishWrap = document.getElementById("receiver-wish-wrap");
-    const elReceiverWishText = document.getElementById("receiver-wish-text");
 
     const elDrawResultSection = document.getElementById("draw-result-section");
     const elReceiverOpenBtn = document.getElementById("receiver-open-btn");
@@ -2051,17 +2019,13 @@
       elBtnResetPay.textContent = t("resetPay");
       elBtnResetRound.textContent = t("resetRound");
       document.getElementById("draw-info-heading").textContent = currentLang === "ru" ? "ПРАВИЛА ИГРЫ" : "GAME RULES";
-      document.getElementById("wish-editor-label").textContent = currentLang === "ru" ? "МОИ ПОЖЕЛАНИЯ" : "MY WISH";
-      document.getElementById("wish-input").placeholder = currentLang === "ru" ? "Что тебе было бы приятно получить?" : "What would you like to receive?";
       document.querySelector('label[for="draw-title-input"]').textContent = currentLang === "ru" ? "Название" : "Title";
       document.querySelector('label[for="draw-budget-input"]').textContent = currentLang === "ru" ? "Бюджет подарка" : "Gift budget";
       document.querySelector('label[for="draw-rules-input"]').textContent = currentLang === "ru" ? "Подсказки" : "Hints";
-      document.getElementById("draw-wishes-enabled").parentElement.lastChild.textContent = currentLang === "ru" ? " Разрешить пожелания участников" : " Allow participant wishes";
       document.getElementById("draw-title-input").placeholder = currentLang === "ru" ? "Тайный Санта" : "Secret Santa";
       document.getElementById("draw-budget-input").placeholder = currentLang === "ru" ? "Например, до 5000 ₽" : "For example, up to $50";
       document.getElementById("draw-rules-input").placeholder = currentLang === "ru" ? "Например: без алкоголя, обмен подарками 30 декабря" : "For example: no alcohol, gift exchange on December 30";
       document.getElementById("draw-settings-save").textContent = currentLang === "ru" ? "ОК" : "Save";
-      document.getElementById("receiver-wish-label").textContent = currentLang === "ru" ? "ПОЖЕЛАНИЕ ПОЛУЧАТЕЛЯ" : "RECIPIENT'S WISH";
 
       elFrontBadge.textContent = t("frontBadge");
       elFrontTitle.textContent = t("frontTitle");
@@ -2486,18 +2450,11 @@
       elDrawInfoTitle.textContent = draw.title || (currentLang === "ru" ? "Тайный Санта" : "Secret Santa");
       elDrawInfoBudget.textContent = draw.budget ? (currentLang === "ru" ? "🎁 Бюджет: " : "🎁 Budget: ") + draw.budget : "";
       elDrawInfoRules.textContent = draw.rules ? (currentLang === "ru" ? "📌 Подсказки: " : "📌 Hints: ") + draw.rules : "";
-      elWishEditor.style.display = draw.wishes_enabled && data.me && data.me.is_joined && !data.draw_done ? "block" : "none";
-      if (document.activeElement !== elWishInput && !wishSaveTimer && !wishSaveInFlight) {
-        elWishInput.value = draw.my_wish || "";
-        wishLastSavedValue = elWishInput.value;
-        elWishSaveStatus.textContent = "";
-      }
       elDrawSettingsForm.style.display = draw && Object.keys(draw).length && !data.draw_done ? "block" : "none";
       elDrawSettingsControls.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
       if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
       if (document.activeElement !== elDrawBudgetInput) elDrawBudgetInput.value = draw.budget || "";
       if (document.activeElement !== elDrawRulesInput) elDrawRulesInput.value = draw.rules || "";
-      elDrawWishesEnabled.checked = draw.wishes_enabled !== false;
     }
 
     function renderState(data) {
@@ -2547,8 +2504,6 @@
         } else {
           elReceiverHandle.style.display = "none";
         }
-        elReceiverWishWrap.style.display = data.receiver.wish_text ? "block" : "none";
-        elReceiverWishText.textContent = data.receiver.wish_text || "";
         isFlipped = Boolean(data.receiver_revealed);
         elFlipCard.classList.toggle("flipped", isFlipped);
         elSecretTransferPanel.style.display = isFlipped && receiverCardVisible ? "block" : "none";
@@ -2929,7 +2884,7 @@
           title: elDrawTitleInput.value,
           budget: elDrawBudgetInput.value,
           rules: elDrawRulesInput.value,
-          wishes_enabled: elDrawWishesEnabled.checked,
+          wishes_enabled: false,
         });
         showToast(currentLang === "ru" ? "Подсказки сохранены" : "Hints saved");
         await loadState({ silent: true });
@@ -2940,47 +2895,6 @@
       }
     });
 
-    async function flushWishSave(showToastOnSuccess = false) {
-      if (!appState || !appState.me || !appState.me.is_joined) return;
-      if (wishSaveTimer) { clearTimeout(wishSaveTimer); wishSaveTimer = null; }
-      if (wishSaveInFlight) { wishSavePending = true; return; }
-      const valueToSave = elWishInput.value;
-      if (valueToSave === wishLastSavedValue) {
-        if (showToastOnSuccess) showToast(t("wishSaved"));
-        return;
-      }
-      wishSaveInFlight = true;
-      wishSavePending = false;
-       elWishSaveStatus.textContent = t("wishSaving");
-      let saveFailed = false;
-      try {
-        await api("/api/wish", "POST", { init_data: initData, wish_text: valueToSave });
-        wishLastSavedValue = valueToSave;
-        if (elWishInput.value !== valueToSave || wishSavePending) {
-          wishSavePending = true;
-          return;
-        }
-        elWishSaveStatus.textContent = t("wishSaved");
-        if (showToastOnSuccess) showToast(t("wishSaved"));
-      } catch (err) {
-        saveFailed = true;
-        elWishSaveStatus.textContent = t("wishSaveFailed");
-        if (showToastOnSuccess) showToast(err.message || t("wishSaveFailed"), true);
-      } finally {
-        wishSaveInFlight = false;
-         const changedWhileSaving = elWishInput.value !== valueToSave;
-        if (changedWhileSaving || (!saveFailed && wishSavePending)) {
-          wishSavePending = false;
-          flushWishSave(false);
-        }
-      }
-    }
-    elWishInput.addEventListener("input", () => {
-      elWishSaveStatus.textContent = t("wishSaving");
-      if (wishSaveTimer) clearTimeout(wishSaveTimer);
-      wishSaveTimer = setTimeout(() => flushWishSave(false), 650);
-    });
-    elWishInput.addEventListener("blur", () => { if (wishSaveTimer) flushWishSave(false); });
  
     elDrawPlayBtn.addEventListener("click", handleDraw);
     elPortalOrb.addEventListener("click", handleJoin);
@@ -3007,7 +2921,7 @@
       try {
         const created = await api("/api/draws", "POST", {
           init_data: initData, title, budget: elCreateDrawBudget.value.trim(),
-          rules: elCreateDrawRules.value.trim(), wishes_enabled: elCreateDrawWishes.checked
+          rules: elCreateDrawRules.value.trim(), wishes_enabled: false
         });
         if (typeof created.start_param !== "string" || !created.start_param.startsWith("join_")) {
           throw new Error(t("badJsonErr"));
