@@ -1040,8 +1040,8 @@
     </button>
 
     <div id="shared-actions-panel" class="shared-actions-panel">
-      <div id="draw-info-box" class="draw-info-box" style="display:none;">
-        <div id="draw-info-heading" class="draw-info-heading">ПРАВИЛА ИГРЫ</div>
+      <div id="draw-settings-form" class="draw-info-box" style="display:none;">
+        <div id="draw-settings-title" class="draw-info-heading">ПРАВИЛА ИГРЫ</div>
         <div id="draw-info-title" class="draw-info-line"></div>
         <div id="draw-info-budget" class="draw-info-line"></div>
         <div id="draw-info-rules" class="draw-info-line"></div>
@@ -1049,9 +1049,20 @@
           <div id="wish-editor-label" class="draw-wish-label">МОИ ПОЖЕЛАНИЯ</div>
           <textarea id="wish-input" class="draw-field" rows="3" maxlength="500" placeholder="Что тебе было бы приятно получить?"></textarea>
           <div id="wish-save-status" class="wish-save-status" aria-live="polite"></div>
-         </div>
+        </div>
+        <div id="draw-settings-controls" style="display:none;">
+          <div class="draw-settings-form">
+            <label class="draw-field-label" for="draw-title-input">Название</label>
+            <input id="draw-title-input" class="draw-field" maxlength="80" placeholder="Тайный Санта" />
+            <label class="draw-field-label" for="draw-budget-input">Бюджет подарка</label>
+            <input id="draw-budget-input" class="draw-field" maxlength="120" placeholder="Например, до 5000 ₽" />
+            <label class="draw-field-label" for="draw-rules-input">Подсказки</label>
+            <textarea id="draw-rules-input" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
+            <label class="draw-toggle"><input id="draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
+            <button id="draw-settings-save" class="btn-neon btn-mint" type="button">ОК</button>
+          </div>
+        </div>
       </div>
-
       <div id="lobby-admin-box" class="admin-box" style="display: none;">
         <div class="admin-head">
           <span id="admin-title">АДМИНКА ТЕСТА</span>
@@ -1062,20 +1073,8 @@
           <button id="btn-reset-pay" class="btn-admin" type="button">Сбросить тест</button>
           <button id="btn-reset-round" class="btn-admin" type="button">Пересоздать розыгрыш</button>
         </div>
-        <div id="draw-settings-form" class="draw-settings-form" style="display:none;">
-          <div id="draw-settings-title" class="draw-settings-title">ПРАВИЛА ИГРЫ!</div>
-          <label class="draw-field-label" for="draw-title-input">Название</label>
-          <input id="draw-title-input" class="draw-field" maxlength="80" placeholder="Тайный Санта" />
-          <label class="draw-field-label" for="draw-budget-input">Бюджет подарка</label>
-          <input id="draw-budget-input" class="draw-field" maxlength="120" placeholder="Например, до 5000 ₽" />
-          <label class="draw-field-label" for="draw-rules-input">Подсказки</label>
-          <textarea id="draw-rules-input" class="draw-field" rows="3" maxlength="1200" placeholder="Например: без алкоголя, обмен подарками 30 декабря"></textarea>
-          <label class="draw-toggle"><input id="draw-wishes-enabled" type="checkbox" checked /> Разрешить пожелания участников</label>
-          <button id="draw-settings-save" class="btn-neon btn-mint" type="button">ОК</button>
-        </div>
       </div>
     </div>
-
     <section id="screen-skeleton" class="screen active">
       <div class="glass-panel">
         <div class="skeleton-box" style="height: 20px; width: 45%; margin-bottom: 14px;"></div>
@@ -1532,7 +1531,6 @@
     const elLobbyDrawCost = document.getElementById("lobby-draw-cost");
     const elBtnToggleBypass = document.getElementById("btn-toggle-bypass");
     const elBtnResetPay = document.getElementById("btn-reset-pay");
-    const elDrawInfoBox = document.getElementById("draw-info-box");
     const elDrawInfoTitle = document.getElementById("draw-info-title");
     const elDrawInfoBudget = document.getElementById("draw-info-budget");
     const elDrawInfoRules = document.getElementById("draw-info-rules");
@@ -1543,6 +1541,7 @@
     const elQrAlertTitle = document.getElementById("qr-alert-title");
     const elQrAlertHint = document.getElementById("qr-alert-hint");
     const elDrawSettingsForm = document.getElementById("draw-settings-form");
+    const elDrawSettingsControls = document.getElementById("draw-settings-controls");
     const elDrawTitleInput = document.getElementById("draw-title-input");
     const elDrawBudgetInput = document.getElementById("draw-budget-input");
     const elDrawRulesInput = document.getElementById("draw-rules-input");
@@ -2004,7 +2003,6 @@
 
     function renderDrawInfo(data) {
       const draw = (data && data.draw) || {};
-      elDrawInfoBox.style.display = "block";
       elDrawInfoTitle.textContent = draw.title || "Тайный Санта";
       elDrawInfoBudget.textContent = draw.budget ? (currentLang === "ru" ? "🎁 Бюджет: " : "🎁 Budget: ") + draw.budget : "";
       elDrawInfoRules.textContent = draw.rules ? (currentLang === "ru" ? "📌 Подсказки: " : "📌 Hints: ") + draw.rules : "";
@@ -2014,7 +2012,8 @@
         wishLastSavedValue = elWishInput.value;
         elWishSaveStatus.textContent = "";
       }
-      elDrawSettingsForm.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
+      elDrawSettingsForm.style.display = draw && Object.keys(draw).length && !data.draw_done ? "block" : "none";
+      elDrawSettingsControls.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
       if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
       if (document.activeElement !== elDrawBudgetInput) elDrawBudgetInput.value = draw.budget || "";
       if (document.activeElement !== elDrawRulesInput) elDrawRulesInput.value = draw.rules || "";
@@ -2050,6 +2049,7 @@
         receiverCardDrawKey = drawKey;
         receiverCardVisible = false;
       }
+      if (data.receiver_revealed) receiverCardVisible = true;
       const hasReceiver = Boolean(data.draw_done && data.receiver);
       elReceiverOpenBtn.hidden = !hasReceiver;
       elDrawResultSection.style.display = hasReceiver && receiverCardVisible ? "block" : "none";
