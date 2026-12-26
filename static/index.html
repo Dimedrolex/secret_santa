@@ -1549,6 +1549,27 @@
       }
     }
 
+
+
+    /* Экран лобби — цельное изображение. HTML оставлен только для прозрачных зон управления. */
+    .app-shell:has(#screen-lobby.active) { padding:0 0 max(12px, env(safe-area-inset-bottom)); }
+    #screen-lobby { position:relative; width:100%; max-width:460px; aspect-ratio:832 / 1792; min-height:0; margin:0 auto; overflow:hidden; background:transparent; }
+    #screen-lobby .lobby-screen-art { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+    #screen-lobby .lobby-panel { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; overflow:visible; pointer-events:none; }
+    #screen-lobby .lobby-panel::before, #screen-lobby .lobby-panel::after { display:none !important; }
+    #screen-lobby .lobby-panel > :not(.garland-header:first-child) { display:none !important; }
+    #screen-lobby .lobby-panel > .garland-header:first-child { display:block !important; position:absolute; inset:0; width:100%; height:100%; margin:0; pointer-events:none; }
+    #screen-lobby .lobby-panel > .garland-header:first-child .lobby-heading { position:absolute; inset:0; width:100%; height:100%; margin:0; pointer-events:none; }
+    #screen-lobby #garland-cap, #screen-lobby .counter-readout { display:none !important; }
+    #screen-lobby #lobby-back-draws-btn, #screen-lobby #lobby-invite-btn, #screen-lobby #draw-play-btn, #screen-lobby #receiver-open-btn { position:absolute !important; display:block !important; min-width:0 !important; min-height:0 !important; margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; color:transparent !important; font-size:0 !important; line-height:0 !important; text-shadow:none !important; pointer-events:auto !important; cursor:pointer; z-index:10; }
+    #screen-lobby #lobby-back-draws-btn { left:2%; top:2%; width:16%; height:9%; }
+    #screen-lobby #lobby-back-draws-btn svg, #screen-lobby #lobby-invite-btn svg, #screen-lobby #draw-play-btn svg, #screen-lobby #draw-play-btn span { display:none !important; }
+    #screen-lobby #lobby-invite-btn { left:82%; top:2%; width:16%; height:9%; }
+    #screen-lobby #draw-play-btn { left:7%; top:70%; width:86%; height:10%; }
+    #screen-lobby #receiver-open-btn { left:7%; top:81%; width:86%; height:10%; }
+    #screen-lobby #slots-grid, #screen-lobby #lobby-status-tag, #screen-lobby #garland-bar, #screen-lobby #lobby-hint, #screen-lobby #fallback-join-btn, #screen-lobby #lobby-admin-box { display:none !important; }
+    #screen-lobby #lobby-back-draws-btn:focus-visible, #screen-lobby #lobby-invite-btn:focus-visible, #screen-lobby #draw-play-btn:focus-visible, #screen-lobby #receiver-open-btn:focus-visible { outline:2px solid rgba(255,225,160,.95) !important; outline-offset:-3px; }
+    #screen-lobby #draw-result-section { display:none; }
   </style>
 </head>
 <body>
@@ -1730,6 +1751,7 @@
     </section>
 
     <section id="screen-lobby" class="screen">
+      <img class="lobby-screen-art" src="/static/lobby.png" alt="Лобби Тайного Санты" />
       <div class="glass-panel lobby-panel">
         <div class="garland-header">
           <div class="lobby-heading">
@@ -2295,6 +2317,27 @@
       if (elLobbyInvite) elLobbyInvite.hidden = false;
       if (tg && tg.MainButton && name !== "lobby") tg.MainButton.hide();
       if (tg && tg.MainButton && name === "lobby" && appState) updateMainButton(appState);
+      syncNativeBackButton(name);
+    }
+
+    // Telegram передаёт аппаратный Back на Android через событие BackButtonClicked,
+    // когда нативная кнопка BackButton активна.
+    function handleAppBack() {
+      const active = Object.keys(screens).find(key => screens[key].classList.contains("active"));
+      if (active === "lobby") {
+        setActiveScreen("draws");
+        loadMyDraws();
+      } else if (active === "draws") {
+        setActiveScreen("portal");
+      }
+    }
+    function syncNativeBackButton(name) {
+      if (!tg || !tg.BackButton) return;
+      if (name === "lobby" || name === "draws") tg.BackButton.show();
+      else tg.BackButton.hide();
+    }
+    if (tg && tg.BackButton) {
+      tg.BackButton.onClick(handleAppBack);
     }
 
     const snowCanvas = document.getElementById("snow-canvas");
@@ -3306,8 +3349,7 @@
     elLobbyInvite.addEventListener("click", shareInviteLink);
 
     document.getElementById("lobby-back-draws-btn").addEventListener("click", async () => {
-      setActiveScreen("draws");
-      await loadMyDraws();
+      handleAppBack();
       if (tg && tg.HapticFeedback) haptic("select");
     });
 
