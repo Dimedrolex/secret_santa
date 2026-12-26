@@ -200,29 +200,30 @@
     }
 
 
-    .draws-menu-panel { padding:16px; border:1px solid rgba(255,255,255,.09); border-radius:26px; background:linear-gradient(155deg,rgba(25,34,55,.96),rgba(10,15,29,.96) 72%); box-shadow:0 18px 44px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06); }
-    .draws-create-card { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:116px; padding:17px 16px 17px 18px; border:1px solid rgba(255,184,0,.2); border-radius:21px; background:radial-gradient(ellipse at 100% 0%,rgba(255,184,0,.13),transparent 54%),linear-gradient(120deg,rgba(255,184,0,.075),rgba(255,255,255,.025)); }
+    .draws-menu-panel { padding:16px; border:1px solid rgba(224,238,225,.11); border-radius:28px; background:radial-gradient(ellipse at 8% 0%,rgba(0,255,194,.055),transparent 38%),linear-gradient(155deg,rgba(20,39,43,.97),rgba(8,17,28,.98) 76%); box-shadow:0 20px 48px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.055); }
+    .draws-create-card { position:relative; display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:116px; padding:18px 16px 18px 19px; border:1px solid rgba(225,190,112,.24); border-radius:23px; background:radial-gradient(ellipse at 100% 0%,rgba(225,190,112,.16),transparent 52%),linear-gradient(120deg,rgba(27,75,65,.48),rgba(255,255,255,.025)); box-shadow:inset 0 1px 0 rgba(255,255,255,.055); }
     .draws-create-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:6px; }
-    .draws-create-kicker { color:#f2c66e; font:700 10px/1.2 Manrope,sans-serif; letter-spacing:.16em; }
+    .draws-create-kicker { color:#e8c77e; font:700 10px/1.2 Manrope,sans-serif; letter-spacing:.16em; }
     .draws-create-title { color:var(--text-main); font:700 18px/1.2 "Space Grotesk",sans-serif; }
     .draws-create-hint { max-width:210px; color:var(--text-muted); font:500 12px/1.4 Manrope,sans-serif; }
-    .new-game-bauble { position:relative; flex:0 0 76px; width:76px; height:76px; margin:0 3px 0 0; border:1px solid rgba(255,224,151,.9); border-radius:50%; display:flex; align-items:center; justify-content:center; padding:12px 6px 6px; color:#fff8df; background:radial-gradient(circle at 30% 23%,rgba(255,255,255,.85),rgba(255,255,255,.16) 13%,transparent 25%),radial-gradient(circle at 35% 28%,#ffedb0 0%,#d99b35 28%,#a84a28 68%,#64252b 100%); box-shadow:0 0 0 4px rgba(255,184,0,.08),0 8px 20px rgba(0,0,0,.32),inset -7px -9px 16px rgba(45,8,16,.34),inset 3px 4px 10px rgba(255,255,255,.32); cursor:pointer; text-align:center; font:800 9px/1.15 Manrope,sans-serif; text-transform:uppercase; letter-spacing:.035em; text-shadow:0 1px 4px rgba(38,10,12,.8); transition:transform .18s ease,box-shadow .18s ease; }
-    .new-game-bauble::before { content:""; position:absolute; width:18px; height:9px; top:-8px; left:calc(50% - 9px); border:1px solid #d8b66b; border-bottom:0; border-radius:5px 5px 0 0; background:linear-gradient(90deg,#8e682d,#f5d78e,#8e682d); }
-    .new-game-bauble::after { content:""; position:absolute; top:-15px; left:calc(50% - 1px); width:2px; height:7px; background:#e4c77e; }
+    .new-game-bauble { position:relative; flex:0 0 76px; width:76px; height:76px; margin:0 3px 0 0; border:1px solid rgba(255,231,177,.92); border-radius:50%; display:flex; align-items:center; justify-content:center; padding:12px 6px 6px; color:#fff8df; background:radial-gradient(circle at 30% 23%,rgba(255,255,255,.88),rgba(255,255,255,.16) 13%,transparent 25%),radial-gradient(circle at 35% 28%,#f5e1a7 0%,#b88d48 32%,#47766a 72%,#24433f 100%); box-shadow:0 0 0 4px rgba(225,190,112,.09),0 8px 20px rgba(0,0,0,.32),inset -7px -9px 16px rgba(7,25,24,.38),inset 3px 4px 10px rgba(255,255,255,.32); cursor:pointer; text-align:center; font:800 9px/1.15 Manrope,sans-serif; text-transform:uppercase; letter-spacing:.035em; text-shadow:0 1px 4px rgba(12,30,27,.85); transition:transform .18s ease,box-shadow .18s ease; }
+    .new-game-bauble::before { content:""; position:absolute; width:18px; height:9px; top:-8px; left:calc(50% - 9px); border:1px solid #d8c18a; border-bottom:0; border-radius:5px 5px 0 0; background:linear-gradient(90deg,#78623b,#f5e2aa,#78623b); }
+    .new-game-bauble::after { content:""; position:absolute; top:-15px; left:calc(50% - 1px); width:2px; height:7px; background:#e4d19c; }
     .new-game-bauble:active { transform:scale(.94); }
     .new-game-bauble:disabled { opacity:.55; cursor:wait; }
-    .my-draws-list { display:flex; flex-direction:column; gap:9px; margin-top:15px; }
-    .my-draw-row { position:relative; display:flex; align-items:center; gap:8px; padding:5px 7px 5px 13px; border:1px solid rgba(255,255,255,.075); border-radius:17px; background:linear-gradient(110deg,rgba(255,255,255,.045),rgba(255,255,255,.018)); overflow:hidden; transition:border-color .18s ease,background .18s ease; }
-    .my-draw-row::before { content:""; position:absolute; left:0; top:13px; bottom:13px; width:3px; border-radius:0 3px 3px 0; background:linear-gradient(180deg,#00ffc2,#e5b85c); opacity:.85; }
-    .my-draw-row::after { content:none; }
-    .my-draw-item { position:relative; z-index:1; flex:1; min-width:0; text-align:left; padding:12px 10px; border:0; border-radius:11px; background:transparent; color:var(--text-main); cursor:pointer; }
-    .my-draw-item:active { background:rgba(255,255,255,.045); }
-    .my-draw-name { display:block; font-size:14px; font-weight:750; line-height:1.35; overflow-wrap:anywhere; }
-    .my-draw-meta { display:block; margin-top:5px; font-size:11px; line-height:1.35; color:var(--text-muted); }
-    .my-draw-delete { flex:0 0 38px; align-self:center; width:38px; height:38px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,77,109,.16); border-radius:12px; background:rgba(255,77,109,.045); color:#ff8498; cursor:pointer; }
+    .my-draws-list { display:flex; flex-direction:column; gap:11px; margin-top:17px; }
+    .my-draw-row { position:relative; display:flex; align-items:center; gap:9px; min-height:82px; padding:7px 8px 7px 14px; border:1px solid rgba(205,226,213,.12); border-radius:19px; background:radial-gradient(ellipse at 0% 50%,rgba(0,255,194,.055),transparent 48%),linear-gradient(115deg,rgba(29,57,54,.68),rgba(14,25,35,.82)); box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 7px 18px rgba(0,0,0,.13); overflow:hidden; transition:border-color .18s ease,background .18s ease,transform .18s ease; }
+    .my-draw-row::before { content:""; position:absolute; left:0; top:15px; bottom:15px; width:3px; border-radius:0 3px 3px 0; background:linear-gradient(180deg,#d9c17f,#55b69b); opacity:.95; }
+    .my-draw-row::after { content:""; position:absolute; right:51px; top:50%; width:34px; height:34px; border:1px solid rgba(226,205,151,.08); border-radius:50%; transform:translateY(-50%); pointer-events:none; }
+    .my-draw-item { position:relative; z-index:1; flex:1; min-width:0; text-align:left; padding:12px 10px; border:0; border-radius:12px; background:transparent; color:var(--text-main); cursor:pointer; }
+    .my-draw-item:active { background:rgba(255,255,255,.055); }
+    .my-draw-name { display:block; font-size:15px; font-weight:750; line-height:1.35; letter-spacing:.005em; overflow-wrap:anywhere; }
+    .my-draw-meta { display:block; margin-top:7px; font-size:11px; line-height:1.35; color:#a9c1b8; letter-spacing:.015em; }
+    .my-draw-delete { position:relative; z-index:2; flex:0 0 38px; align-self:center; width:38px; height:38px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,132,152,.2); border-radius:13px; background:rgba(255,77,109,.055); color:#ff9aa9; cursor:pointer; }
     .my-draw-delete:active { transform:scale(.94); background:rgba(255,77,109,.18); }
     .my-draw-delete:disabled { opacity:.45; cursor:wait; }
     .my-draw-delete svg { width:19px; height:19px; pointer-events:none; }
+    #my-draws-empty { padding:18px 14px; border:1px dashed rgba(205,226,213,.17); border-radius:18px; background:rgba(255,255,255,.018); color:#a9c1b8; text-align:center; }
 
     .shared-actions-panel {
       margin-bottom: 14px;
