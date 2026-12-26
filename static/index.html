@@ -3302,6 +3302,16 @@
   .ball.big { z-index:5; scale:2.2; animation-play-state:paused; }
   .ball.big span { white-space:normal; overflow-wrap:anywhere; text-align:center; line-height:1.1; font-size:2.6cqw; }
   #tree-close { position:fixed; top:50%; right:12px; transform:translateY(-50%); min-width:76px; height:42px; padding:0 12px; border-radius:12px; border:1px solid #a8864f; background:rgba(10,34,22,.94); color:#f4dfb3; font:700 13px Manrope,sans-serif; z-index:1001; cursor:pointer; }
+
+  /* Финальные размеры основной кнопки лобби — после базовых стилей. */
+  #screen-lobby .draw-play-btn {
+    width:auto; min-width:0; min-height:42px; margin:12px auto 2px;
+    padding:9px 16px; gap:9px; border-radius:14px; font-size:12px;
+    letter-spacing:.06em;
+    box-shadow:0 4px 0 #75451f,0 8px 18px rgba(255,170,54,.17),inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  #screen-lobby .draw-play-btn::before { border-radius:12px; }
+  #screen-lobby .draw-play-btn svg { width:18px; height:18px; flex-basis:18px; }
 </style>
 </body>
 </html>
