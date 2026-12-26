@@ -1374,14 +1374,19 @@
       left:4%;
       top:37.1%;
       width:92%;
-      height:32.5%;
+      height:29.5%;
       z-index:3;
       display:grid;
       grid-template-columns:repeat(3,minmax(0,1fr));
-      grid-template-rows:repeat(3,minmax(0,1fr));
-      gap:2% 3%;
+      grid-template-rows:repeat(2,minmax(0,1fr));
+      gap:3.5% 3%;
       margin:0;
       padding:0;
+    }
+    #screen-lobby #slots-grid[data-rows="3"] {
+      height:32.5%;
+      grid-template-rows:repeat(3,minmax(0,1fr));
+      gap:2% 3%;
     }
     #screen-lobby #slots-grid .slot-card {
       box-sizing:border-box;
@@ -2494,6 +2499,7 @@
     function renderSlots(items) {
       elSlotsGrid.innerHTML = "";
       const totalSlots = Math.max(items.length + 1, 6);
+      elSlotsGrid.dataset.rows = totalSlots > 6 ? "3" : "2";
 
       for (let i = 0; i < totalSlots; i++) {
         const card = document.createElement("div");
