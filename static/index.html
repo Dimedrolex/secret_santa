@@ -2647,7 +2647,7 @@
     async function handleJoin() {
       if (!initData) return;
       if (appState && appState.draw_done) {
-        setActiveScreen(appState.receiver ? "draw" : "lobby");
+        setActiveScreen("lobby");
         return;
       }
       if (appState && appState.me && appState.me.is_joined) {
@@ -2668,7 +2668,7 @@
         burstConfetti(cx, cy, 75);
         await loadState();
         if (appState && appState.draw_done) {
-          setActiveScreen(appState.receiver ? "draw" : "lobby");
+          setActiveScreen("lobby");
         } else {
           setActiveScreen("lobby");
         }
