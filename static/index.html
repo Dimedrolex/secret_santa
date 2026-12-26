@@ -1466,6 +1466,80 @@
       #screen-lobby #slots-grid .slot-card { border-radius:14px; }
     }
 
+
+
+    /* Финальная геометрия экранов: PNG остаются фоном, интерактивные элементы не перекрывают друг друга. */
+    .app-shell:has(#screen-lobby.active) {
+      padding: 0 0 max(24px, env(safe-area-inset-bottom));
+    }
+    #screen-lobby {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+    #screen-lobby #lobby-back-draws-btn {
+      position: fixed !important;
+      top: max(12px, env(safe-area-inset-top)) !important;
+      left: max(12px, calc((100vw - 460px) / 2 + 16px)) !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      aspect-ratio: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 14px !important;
+      background: rgba(8, 25, 20, .9) !important;
+      border: 1px solid rgba(238, 211, 157, .42) !important;
+      box-shadow: 0 5px 18px rgba(0,0,0,.3) !important;
+      z-index: 140 !important;
+      pointer-events: auto !important;
+    }
+    #screen-lobby #lobby-back-draws-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #screen-lobby #lobby-invite-btn {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, calc((100vw - 460px) / 2 + 16px));
+      z-index: 140;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: rgba(8, 25, 20, .9);
+      border: 1px solid rgba(238, 211, 157, .42);
+      color: #f1d9a7;
+      box-shadow: 0 5px 18px rgba(0,0,0,.3);
+      pointer-events: auto;
+    }
+    #screen-lobby #lobby-invite-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+    #screen-lobby.active .lobby-heading { padding-left: 0 !important; }
+    #screen-lobby .lobby-panel > .garland-header:first-child .lobby-heading {
+      pointer-events: none;
+    }
+    #screen-lobby #lobby-back-draws-btn { pointer-events: auto; }
+    @media (max-width: 380px) {
+      #screen-lobby #lobby-back-draws-btn,
+      #screen-lobby #lobby-invite-btn {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1549,9 +1623,7 @@
           <button id="lang-btn-ru" class="lang-btn active" type="button">RU</button>
           <button id="lang-btn-en" class="lang-btn" type="button">EN</button>
         </div>
-        <button id="lobby-invite-btn" class="header-invite-btn" type="button" aria-label="Пригласить друзей" title="Пригласить друзей">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
-        </button>
+
       </div>
     </header>
 
@@ -1654,6 +1726,9 @@
           </div>
           <div class="counter-readout"><span id="lobby-now" style="color: var(--neon-mint); font-size: 19px;">0</span> <span>/ <span id="lobby-target">∞</span></span></div>
         </div>
+        <button id="lobby-invite-btn" class="header-invite-btn" type="button" aria-label="Пригласить друзей" title="Пригласить друзей">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
 
         <div id="garland-bar" class="garland-bar">
           <div class="garland-wire"></div>
@@ -2110,8 +2185,8 @@
       elPortalOrbLabel.textContent = t("portalOrb");
       elPortalHint.textContent = t("portalDefaultHint");
       elCreateDraw.textContent = t("createDraw");
-      elCreateDrawFromList.innerHTML = currentLang === "ru" ? "Новая<br>игра" : "New<br>game";
-      elCreateDrawFromList.setAttribute("aria-label", currentLang === "ru" ? "Новая игра" : "New game");
+      elCreateDrawFromList.textContent = currentLang === "ru" ? "Создать" : "Create";
+      elCreateDrawFromList.setAttribute("aria-label", currentLang === "ru" ? "Создать розыгрыш" : "Create draw");
       document.querySelector(".draws-create-kicker").textContent = currentLang === "ru" ? "СОБЕРИ СВОИХ" : "BRING YOUR CREW";
       document.querySelector(".draws-create-title").textContent = currentLang === "ru" ? "Устрой обмен подарками" : "Start a gift exchange";
       document.querySelector(".draws-create-hint").textContent = currentLang === "ru" ? "Создай игру и пригласи друзей" : "Create a game and invite friends";
@@ -3059,7 +3134,9 @@
       }
     }
 
-    elCreateDraw.addEventListener("click", createDraw);
+    // «Новая игра» только открывает список/экран игр. Создание происходит
+    // отдельным явным нажатием «Создать» внутри этого экрана.
+    elCreateDraw.addEventListener("click", loadMyDraws);
     elCreateDrawFromList.addEventListener("click", createDraw);
 
     let receiverCardVisible = false;
