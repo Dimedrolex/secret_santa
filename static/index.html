@@ -1189,92 +1189,60 @@
     }
 
 
-    /* Secret Santa — праздничный главный экран в стиле винтажной зимней открытки. */
-    .app-shell:has(#screen-portal.active) { padding-top:0; padding-bottom:22px; }
+    /* Главный экран использует загруженную иллюстрацию без перерисовки. */
+    .app-shell:has(#screen-portal.active) { padding-top:0; padding-bottom:0; }
     .app-shell:has(#screen-portal.active) .hero-header,
-    .app-shell:has(#screen-portal.active) #shared-actions-panel { display:none !important; }
-    body:has(#screen-portal.active) {
-      background:
-        radial-gradient(ellipse at 50% 52%,rgba(197,151,72,.13),transparent 38%),
-        radial-gradient(ellipse at 50% 100%,rgba(24,68,49,.35),transparent 55%),
-        linear-gradient(180deg,#07150f 0%,#06130f 55%,#091a12 100%);
-    }
-    body:has(#screen-portal.active) .top-garland { max-width:460px; margin:0 auto -2px; }
-    body:has(#screen-portal.active) .top-garland svg { height:94px; filter:drop-shadow(0 0 8px rgba(239,190,104,.22)); }
-    #screen-portal { min-height:calc(100vh - 92px); }
+    .app-shell:has(#screen-portal.active) #shared-actions-panel,
+    body:has(#screen-portal.active) .top-garland { display:none !important; }
+    body:has(#screen-portal.active) { background:#06130f; }
+    #screen-portal { width:100%; min-height:0; }
     #screen-portal .portal-wrap {
-      position:relative; overflow:hidden; min-height:calc(100vh - 105px);
-      justify-content:flex-start; padding:24px 14px 28px; border:0; border-radius:0;
+      position:relative; width:100%; max-width:460px; margin:0 auto;
+      padding:0; overflow:visible; border:0; border-radius:0;
       background:transparent; box-shadow:none;
     }
-    #screen-portal .portal-wrap::before {
-      content:""; position:absolute; inset:0; pointer-events:none; opacity:.55;
-      background:
-        radial-gradient(ellipse at 0% 42%,rgba(17,47,31,.55),transparent 28%),
-        radial-gradient(ellipse at 100% 78%,rgba(17,47,31,.52),transparent 30%);
+    #screen-portal .portal-art { position:relative; width:100%; line-height:0; }
+    #screen-portal .portal-art-image { display:block; width:100%; height:auto; }
+    #screen-portal .portal-hotspot,
+    #screen-portal .portal-new-game-hotspot {
+      position:absolute; display:block; padding:0; margin:0;
+      border:0; background:transparent; box-shadow:none;
+      cursor:pointer; -webkit-tap-highlight-color:transparent;
+      touch-action:manipulation;
     }
-    #screen-portal .portal-heading {
-      position:relative; z-index:1; max-width:100%; margin:0 auto 12px;
-      color:#f4dfb3; font:500 clamp(36px,10vw,52px)/.98 Georgia,"Times New Roman",serif;
-      letter-spacing:.055em; text-transform:uppercase; text-shadow:0 2px 18px rgba(224,174,94,.2);
+    /* Прозрачная кнопка точно поверх стеклянной сферы. */
+    #screen-portal .portal-hotspot {
+      left:22.5%; top:40.3%; width:55%; height:33%;
+      border-radius:50%;
     }
-    #screen-portal .portal-sub {
-      position:relative; z-index:1; max-width:320px; margin:0 auto 10px;
-      color:rgba(239,224,194,.82); font:500 15px/1.5 Manrope,sans-serif;
+    #screen-portal .portal-hotspot:focus-visible,
+    #screen-portal .portal-new-game-hotspot:focus-visible {
+      outline:3px solid rgba(255,218,147,.95); outline-offset:3px;
     }
-    #screen-portal .orb-trigger {
-      position:relative; z-index:1; width:min(78vw,326px); height:min(78vw,326px);
-      margin:18px auto 12px; border-radius:50%;
-      background:
-        radial-gradient(ellipse at 32% 16%,rgba(255,255,255,.55),transparent 17%),
-        radial-gradient(circle at 38% 30%,rgba(255,239,194,.24),rgba(202,154,75,.08) 43%,rgba(255,255,255,.025) 62%,transparent 70%);
-      border:1px solid rgba(247,211,143,.56);
-      box-shadow:0 0 0 5px rgba(233,190,111,.055),0 0 35px rgba(220,167,83,.26),inset 0 0 28px rgba(255,227,171,.22),inset 0 -18px 35px rgba(0,0,0,.34);
-      backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px);
-      filter:drop-shadow(0 18px 25px rgba(0,0,0,.38));
+    /* Отдельная активная область поверх нарисованной кнопки «Новая игра». */
+    #screen-portal .portal-new-game-hotspot {
+      left:18%; top:84.4%; width:64%; height:8%;
+      border-radius:999px;
     }
-    #screen-portal .orb-trigger::before,
-    #screen-portal .orb-trigger::after {
-      content:""; position:absolute; left:-13%; right:-13%; top:42%; height:28%;
-      border:2px solid rgba(240,190,103,.78); border-left-color:rgba(240,190,103,.28);
-      border-right-color:rgba(240,190,103,.28); border-radius:50%;
-      transform:rotate(-13deg); filter:drop-shadow(0 0 5px rgba(246,193,102,.48));
-      pointer-events:none;
-    }
-    #screen-portal .orb-trigger::after { transform:rotate(18deg) scale(.94); opacity:.55; }
-    #screen-portal .orb-ring { inset:0; border:1px solid rgba(255,228,174,.7); box-shadow:0 0 28px rgba(226,174,90,.24),inset 0 0 30px rgba(255,231,183,.18); animation:orbPulse 3.6s infinite ease-in-out; }
-    #screen-portal .orb-ring-amber { inset:10px; border:1px solid rgba(255,219,153,.35); animation:spinSlow 34s linear infinite; }
-    #screen-portal .orb-core {
-      width:74%; height:74%; border-radius:50%;
-      background:
-        radial-gradient(circle at 32% 20%,rgba(255,255,255,.32),transparent 20%),
-        radial-gradient(circle at 38% 30%,rgba(255,231,181,.24),transparent 40%),
-        linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.015));
-      border:1px solid rgba(255,231,185,.32);
-      box-shadow:inset 0 0 32px rgba(255,220,157,.15),0 0 22px rgba(227,177,92,.15);
-      color:#ffe6b2;
-    }
-    #screen-portal .orb-core svg { width:76px; height:76px; margin:0; stroke:#ffdda0; stroke-width:1.15; filter:drop-shadow(0 0 9px rgba(255,196,102,.75)); }
-    #screen-portal .orb-label { display:none; }
-    #screen-portal #portal-count-hint { position:relative; z-index:1; color:rgba(231,217,188,.55); margin:0 0 12px; font-size:11px; }
-    #screen-portal #create-draw-btn {
-      position:relative; z-index:1; width:min(100%,330px); max-width:330px; min-height:58px;
-      margin:auto 0 0; padding:15px 22px; border:1px solid rgba(255,230,181,.9);
-      border-radius:999px; color:#30200d;
-      background:linear-gradient(180deg,#ffe8b5 0%,#e9c17b 48%,#bd8745 100%);
-      box-shadow:0 5px 0 #79502b,0 12px 26px rgba(193,139,64,.26),inset 0 2px 2px rgba(255,255,255,.72);
-      font:800 17px/1.2 Manrope,sans-serif; letter-spacing:0; text-transform:none;
-    }
-    #screen-portal #create-draw-btn:active { transform:translateY(2px) scale(.99); box-shadow:0 3px 0 #79502b,0 7px 16px rgba(193,139,64,.2); }
-    @media (max-height:720px) {
-      #screen-portal .portal-wrap { min-height:calc(100vh - 78px); padding-top:12px; padding-bottom:18px; }
-      #screen-portal .orb-trigger { width:min(66vw,260px); height:min(66vw,260px); margin:10px auto 6px; }
-      #screen-portal .portal-sub { margin-bottom:4px; }
-    }
+    #screen-portal .portal-heading,
+    #screen-portal .portal-sub,
+    #screen-portal #portal-orb-label,
+    #screen-portal #portal-count-hint { display:none !important; }
+    #screen-portal #create-draw-btn:disabled,
+    #screen-portal #portal-orb:disabled { cursor:wait; }
     @media (max-width:380px) {
-      #screen-portal .portal-wrap { padding-left:8px; padding-right:8px; }
-      #screen-portal .portal-heading { font-size:clamp(32px,9vw,42px); }
-      #screen-portal .orb-trigger { width:min(76vw,286px); height:min(76vw,286px); }
+      #screen-portal .portal-wrap { max-width:none; }
+    }
+
+    /* Лобби: тёмная хвойная основа и тёплое золото по референсу lobby.png. */
+    #screen-lobby .lobby-panel {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(224,174,91,.13), transparent 42%),
+        linear-gradient(160deg, rgba(12,35,28,.98), rgba(5,19,16,.99) 78%);
+      border-color:rgba(225,184,111,.22);
+    }
+    #screen-lobby .lobby-panel::after {
+      background:linear-gradient(90deg,transparent,rgba(235,190,111,.65),transparent);
     }
 
   </style>
@@ -1427,27 +1395,16 @@
     </section>
 
     <section id="screen-portal" class="screen">
-      <div class="glass-panel portal-wrap">
-        <h2 id="portal-heading" class="portal-heading">АКТИВИРУЙ ПОРТАЛ</h2>
-        <p id="portal-sub" class="portal-sub">Займи свой слот в тайной жеребьёвке и дождись распределения пар.</p>
-
-        <button id="portal-orb" class="orb-trigger" type="button" aria-label="Открыть портал">
-          <span class="orb-ring"></span>
-          <span class="orb-ring-amber"></span>
-          <span class="orb-core">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 12 20 22 4 22 4 12"></polyline>
-              <rect x="2" y="7" width="20" height="5" rx="1"></rect>
-              <line x1="12" y1="22" x2="12" y2="7"></line>
-              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
-              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
-            </svg>
-            <span id="portal-orb-label" class="orb-label">ВОЙТИ</span>
-          </span>
-        </button>
-
-        <div class="lobby-note" id="portal-count-hint">В лобби уже собираются участники</div>
-        <button id="create-draw-btn" class="btn-neon btn-glass" type="button">Новая игра</button>
+      <div class="portal-wrap">
+        <div class="portal-art">
+          <img class="portal-art-image" src="/static/main-screen.png" alt="Тайный Санта — новогодняя сфера" />
+          <button id="portal-orb" class="portal-hotspot" type="button" aria-label="Войти в розыгрыш"></button>
+          <button id="create-draw-btn" class="portal-new-game-hotspot" type="button" aria-label="Новая игра"></button>
+        </div>
+        <h2 id="portal-heading" class="portal-heading" hidden>АКТИВИРУЙ ПОРТАЛ</h2>
+        <p id="portal-sub" class="portal-sub" hidden>Займи свой слот в тайной жеребьёвке и дождись распределения пар.</p>
+        <span id="portal-orb-label" hidden>ВОЙТИ</span>
+        <div id="portal-count-hint" hidden></div>
       </div>
     </section>
 
