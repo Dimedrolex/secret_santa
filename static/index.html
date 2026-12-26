@@ -3253,7 +3253,7 @@
   </script>
 <div id="tree-modal" hidden>
   <div id="tree-stage"><img src="/static/tree.jpg" alt=""><div id="tree-balls"></div><div id="tree-title" hidden></div></div>
-  <button id="tree-close" type="button" aria-label="Назад">← Назад</button>
+  <button id="tree-close" type="button" aria-label="Назад">←</button>
 </div>
 <script>
 (() => {
@@ -3290,10 +3290,12 @@
   #screen-lobby #garland-bar { display:flex !important; }
   .xmas-btn { display:block; width:100%; margin:12px 0; padding:15px; border:0; border-radius:16px; background:linear-gradient(180deg,#f8dfa6,#d5a45c); color:#24180a; font:700 15px Manrope,sans-serif; }
   .xmas-btn.ghost { background:none; border:1px solid rgba(226,184,112,.45); color:#f4dfb3; }
-  #tree-modal { position:fixed; inset:0; z-index:1000; overflow:hidden; background:#06170f; text-align:center; }
+  #tree-modal { position:fixed; inset:0; z-index:1000; overflow:hidden; overscroll-behavior:none; background:#06170f; text-align:center; }
+  #tree-modal, #tree-modal * { scrollbar-width:none; -ms-overflow-style:none; }
+  #tree-modal::-webkit-scrollbar, #tree-modal *::-webkit-scrollbar { display:none; width:0; height:0; }
   #tree-modal[hidden] { display:none; }
-  #tree-stage { position:relative; width:min(100%, calc(100vh * 756 / 1344)); margin:0 auto; container-type:inline-size; }
-  #tree-stage img { display:block; width:100%; }
+  #tree-stage { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(100vw, calc(100dvh * 756 / 1344)); max-height:100dvh; aspect-ratio:756 / 1344; container-type:inline-size; }
+  #tree-stage img { display:block; width:100%; height:100%; object-fit:contain; }
   #tree-title { position:absolute; top:8%; width:100%; color:#f4dfb3; font:500 6cqw Georgia,serif; text-shadow:0 2px 8px #000; }
   .ball { position:absolute; width:16cqw; aspect-ratio:180/212; margin:-9cqw 0 0 -8cqw; background:url('/static/balls.png') no-repeat 0 0 / 1200% 100%; filter:drop-shadow(0 4px 6px #000a); }
   .ball span { position:absolute; left:5%; right:5%; top:50%; }
@@ -3302,7 +3304,7 @@
   @keyframes sway { from { rotate:-7deg; } to { rotate:7deg; } }
   .ball.big { z-index:5; scale:2.2; animation-play-state:paused; }
   .ball.big span { white-space:normal; overflow-wrap:anywhere; text-align:center; line-height:1.1; font-size:2.6cqw; }
-  #tree-close { position:fixed; top:50%; right:12px; transform:translateY(-50%); min-width:76px; height:42px; padding:0 12px; border-radius:12px; border:1px solid #a8864f; background:rgba(10,34,22,.94); color:#f4dfb3; font:700 13px Manrope,sans-serif; z-index:1001; cursor:pointer; }
+  #tree-close { position:fixed; top:50%; left:12px; right:auto; transform:translateY(-50%); width:42px; min-width:42px; height:42px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid #a8864f; background:rgba(10,34,22,.88); color:#f4dfb3; font:700 24px/1 Manrope,sans-serif; z-index:1001; cursor:pointer; }
 
   /* Финальные размеры основной кнопки лобби — после базовых стилей. */
   #screen-lobby .draw-play-btn {
