@@ -2873,11 +2873,9 @@
     }
 
     async function bootApp() {
-      if (activeStartParam && activeStartParam.startsWith("join_")) {
-        await loadState();
-      } else {
-        await loadMyDraws();
-      }
+      // При обычном открытии показываем главный экран с PNG.
+      // Список игр открывается отдельным нажатием «Новая игра».
+      await loadState();
     }
 
     elRetryLoadBtn.addEventListener("click", () => {
