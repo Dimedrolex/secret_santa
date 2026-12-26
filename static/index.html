@@ -1936,7 +1936,7 @@
       const isAdmin = Boolean(me.is_admin);
       const isOrganizer = Boolean(me.is_organizer);
       elLobbyAdminBox.style.display = (isOrganizer || isAdmin) ? "block" : "none";
-      elDrawPlayBtn.hidden = !isOrganizer || Boolean(data && data.draw_done);
+      elDrawPlayBtn.hidden = !isOrganizer || Boolean(data && data.draw_done) || normalizeParticipants(data).length < 2;
       elAdminTitle.textContent = isOrganizer
         ? (currentLang === "ru" ? "УПРАВЛЕНИЕ РОЗЫГРЫШЕМ" : "DRAW MANAGEMENT")
         : (currentLang === "ru" ? "АДМИНКА ТЕСТА" : "TEST ADMIN");
