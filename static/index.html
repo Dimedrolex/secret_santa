@@ -524,6 +524,12 @@
       to { transform: rotate(360deg); }
     }
 
+    /* Компактные действия в лобби */
+    .draw-play-btn { width:auto; min-width:0; min-height:42px; margin:12px auto 2px; padding:9px 16px; gap:9px; border-radius:14px; font-size:12px; letter-spacing:.06em; box-shadow:0 4px 0 #75451f,0 8px 18px rgba(255,170,54,.17),inset 0 1px 0 rgba(255,255,255,.7); }
+    .draw-play-btn::before { border-radius:12px; }
+    .draw-play-btn svg { width:18px; height:18px; flex-basis:18px; }
+    #draw-settings-save { display:block; width:auto; min-width:0; min-height:36px; margin:8px auto 0; padding:7px 18px; border-radius:11px; font-size:11px; letter-spacing:.06em; box-shadow:0 4px 14px rgba(0,255,194,.18); }
+
     .draw-play-btn { position:relative; display:flex; align-items:center; justify-content:center; gap:13px; width:100%; min-height:62px; margin:20px 0 2px; padding:12px 20px; overflow:hidden; border:1px solid rgba(255,224,151,.82); border-radius:19px; background:linear-gradient(115deg,#f6d889 0%,#e8a83b 42%,#c9782e 100%); color:#241507; box-shadow:0 7px 0 #75451f,0 12px 26px rgba(255,170,54,.22),inset 0 1px 0 rgba(255,255,255,.7); font:800 14px/1.2 "Space Grotesk",sans-serif; letter-spacing:.09em; text-transform:uppercase; cursor:pointer; transition:transform .16s ease,box-shadow .16s ease,filter .16s ease; }
     .draw-play-btn::before { content:""; position:absolute; inset:1px; border-radius:17px; background:linear-gradient(110deg,rgba(255,255,255,.22),transparent 42%,rgba(255,255,255,.08)); pointer-events:none; }
     .draw-play-btn svg { position:relative; width:23px; height:23px; flex:0 0 23px; filter:drop-shadow(0 1px 1px rgba(70,30,0,.22)); }
