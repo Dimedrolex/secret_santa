@@ -1877,8 +1877,6 @@
 
     const elGarlandCap = document.getElementById("garland-cap");
     const elSlotsCap = document.getElementById("slots-cap");
-    const elLobbyNow = document.getElementById("lobby-now");
-    const elLobbyTarget = document.getElementById("lobby-target");
     const elGarlandBar = document.getElementById("garland-bar");
     const elLobbyStatusTag = document.getElementById("lobby-status-tag");
     const elSlotsGrid = document.getElementById("slots-grid");
@@ -2411,10 +2409,8 @@
       hasLoadedOnce = true;
       elSkeletonErrorBox.style.display = "none";
 
-      // Обновляем список и счётчик участников при каждой загрузке состояния.
+      // Обновляем список участников при каждой загрузке состояния.
       const participants = normalizeParticipants(data);
-      elLobbyNow.textContent = String(data.participants_count || 0);
-      elLobbyTarget.textContent = data.target_count == null ? "∞" : String(data.target_count);
       renderGarland(participants.length);
       renderSlots(participants);
       renderDrawInfo(data);
