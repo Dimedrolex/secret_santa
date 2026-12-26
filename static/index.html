@@ -2714,21 +2714,9 @@
     }
 
     async function bootApp() {
-      // Обычный запуск сразу открывает список розыгрышей.
-      // Состояние конкретного розыгрыша загружается только после его выбора.
-      if (!initData) {
-        setActiveScreen("skeleton");
-        elSkeletonErrorText.textContent = currentLang === "ru"
-          ? "Открой приложение через Telegram"
-          : "Open the app through Telegram";
-        elSkeletonErrorBox.style.display = "block";
-        return;
-      }
-      if (inviteStartParam) {
-        await loadState();
-        return;
-      }
-      await loadMyDraws();
+      // При обычном открытии показываем главный экран с PNG.
+      // Список игр открывается отдельным нажатием «Новая игра».
+      await loadState();
     }
 
     elRetryLoadBtn.addEventListener("click", () => {
