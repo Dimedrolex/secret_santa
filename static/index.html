@@ -421,9 +421,12 @@
 
     .orb-label {
       font-family: "Space Grotesk", sans-serif;
-      font-size: 13px;
+      max-width: 112px;
+      font-size: 10px;
+      line-height: 1.2;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.08em;
+      text-align: center;
       text-transform: uppercase;
     }
 
@@ -1341,7 +1344,7 @@
         <h2 id="portal-heading" class="portal-heading">АКТИВИРУЙ ПОРТАЛ</h2>
         <p id="portal-sub" class="portal-sub">Займи свой слот в тайной жеребьёвке и дождись распределения пар.</p>
 
-        <button id="portal-orb" class="orb-trigger" type="button" aria-label="Войти в игру">
+        <button id="portal-orb" class="orb-trigger" type="button" aria-label="Открыть портал">
           <span class="orb-ring"></span>
           <span class="orb-ring-amber"></span>
           <span class="orb-core">
@@ -1516,8 +1519,8 @@
         retryBtn: "Повторить",
         portalHeading: "АКТИВИРУЙ ПОРТАЛ",
         portalSub: "Займи свой слот в тайной жеребьёвке и дождись распределения пар.",
-        portalAria: "Войти в игру",
-        portalOrb: "ВОЙТИ",
+        portalAria: "Открыть портал",
+        portalOrb: "ОТКРОЙ ПОРТАЛ",
         portalDefaultHint: "В лобби уже собираются участники",
         portalFirstHint: "Будь первым, кто откроет портал",
         createDraw: "Новая игра",
@@ -1599,8 +1602,8 @@
         retryBtn: "Retry",
         portalHeading: "ACTIVATE PORTAL",
         portalSub: "Claim your slot in Secret Santa and wait for the gift draw.",
-        portalAria: "Join the game",
-        portalOrb: "JOIN",
+        portalAria: "Open the portal",
+        portalOrb: "OPEN PORTAL",
         portalDefaultHint: "Players are gathering in the lobby",
         portalFirstHint: "Be the first to open the portal",
         createDraw: "Create new game",
