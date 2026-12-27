@@ -80,13 +80,19 @@ def notify(user_ids: list[int], text: str, code: str) -> None:
     task.add_done_callback(_notify_tasks.discard)
 
 
-def get_draw(conn, code: str | None = None):
+def get_draw(conn, code: str | None = None, user_id: int | None = None):
     if code:
         return conn.execute(
             "SELECT * FROM draws WHERE invite_code = %s AND status <> 'cancelled'", (code,)
         ).fetchone()
+    # без кода приглашения отдаём только свои игры пользователя
+    if not user_id:
+        return None
     return conn.execute(
-        "SELECT * FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
+        """SELECT d.* FROM draws d WHERE d.status <> 'cancelled'
+           AND (d.organizer_user_id = %s OR EXISTS (
+               SELECT 1 FROM draw_participants p WHERE p.draw_id = d.id AND p.user_id = %s))
+           ORDER BY d.created_at DESC, d.id DESC LIMIT 1""", (user_id, user_id)
     ).fetchone()
 
 
@@ -155,13 +161,16 @@ async def cmd_start(message: Message) -> None:
 @bot_router.message(Command("id"))
 async def cmd_id(message: Message) -> None:
     uid = message.from_user.id if message.from_user else None
-    await message.answer(f"Твой Telegram ID: {uid}\nADMIN_IDS на сервере: {sorted(ADMIN_IDS)}")
+    text = f"Твой Telegram ID: {uid}"
+    if uid in ADMIN_IDS:
+        text += f"\nADMIN_IDS на сервере: {sorted(ADMIN_IDS)}"
+    await message.answer(text)
 
 
 @bot_router.message(Command("status"))
 async def cmd_status(message: Message) -> None:
     with open_db() as conn:
-        draw = get_draw(conn)
+        draw = get_draw(conn, user_id=message.from_user.id if message.from_user else None)
         if not draw:
             await message.answer("Розыгрыш пока не создан")
             return
@@ -328,7 +337,7 @@ async def api_state(
     user_id = verify_and_get_user_id(raw)
     code = parse_draw_code(raw, x_telegram_start_param)
     with open_db() as conn:
-        draw = get_draw(conn, code)
+        draw = get_draw(conn, code, user_id)
         if not draw:
             raise HTTPException(status_code=404, detail="Розыгрыш не найден")
         users = conn.execute(
@@ -415,7 +424,9 @@ async def api_join(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn, code)
+            draw = get_draw(conn, code, user_id)
+            if draw:  # блокируем игру, чтобы вход и жеребьёвка не шли одновременно
+                draw = conn.execute("SELECT * FROM draws WHERE id = %s FOR UPDATE", (draw["id"],)).fetchone()
             if not draw:
                 raise HTTPException(status_code=404, detail="Розыгрыш не найден")
             if draw["status"] != "open":
@@ -451,7 +462,7 @@ async def api_delete_draw(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn, code)
+            draw = get_draw(conn, code, user_id)
             if not draw or int(draw["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Удалить розыгрыш может только организатор")
             conn.execute(
@@ -483,7 +494,7 @@ async def api_update_draw_settings(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn, code)
+            draw = get_draw(conn, code, user_id)
             if not draw or int(draw["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Изменять условия может только организатор")
             if draw["status"] != "open":
@@ -514,7 +525,7 @@ async def api_save_wish(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn, code)
+            draw = get_draw(conn, code, user_id)
             if not draw:
                 raise HTTPException(status_code=404, detail="Розыгрыш не найден")
             if draw["status"] != "open":
@@ -549,7 +560,7 @@ async def api_reset_round(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            old = get_draw(conn, code)
+            old = get_draw(conn, code, user_id)
             if not old or int(old["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Только организатор может пересоздать розыгрыш")
             cur = conn.execute(
@@ -583,7 +594,9 @@ async def api_draw(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn, code)
+            draw = get_draw(conn, code, user_id)
+            if draw:  # блокируем игру, чтобы вход и жеребьёвка не шли одновременно
+                draw = conn.execute("SELECT * FROM draws WHERE id = %s FOR UPDATE", (draw["id"],)).fetchone()
             if not draw or int(draw["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Запускать жеребьёвку может только организатор")
             if draw["status"] != "open":
@@ -626,7 +639,7 @@ async def api_reveal_draw_result(
     user_id = verify_and_get_user_id(raw)
     code = parse_draw_code(raw, x_telegram_start_param)
     with closing(get_db()) as conn:
-        draw = get_draw(conn, code)
+        draw = get_draw(conn, code, user_id)
         if not draw or draw["status"] != "drawn":
             raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
         pair = conn.execute(
@@ -670,7 +683,7 @@ async def api_send_secret_message(
     with closing(get_db()) as conn:
         try:
             conn.execute("BEGIN")
-            draw = get_draw(conn, code)
+            draw = get_draw(conn, code, user_id)
             if not draw or draw["status"] != "drawn":
                 raise HTTPException(status_code=400, detail="Передача QR-кода доступна после жеребьёвки")
             participant = conn.execute(
@@ -722,7 +735,7 @@ async def api_secret_message_state(
     user_id = verify_and_get_user_id(raw)
     code = parse_draw_code(raw, x_telegram_start_param)
     with open_db() as conn:
-        draw = get_draw(conn, code)
+        draw = get_draw(conn, code, user_id)
         if not draw or draw["status"] != "drawn":
             raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
         participant = conn.execute(
@@ -757,7 +770,7 @@ async def api_mark_secret_message_seen(
     user_id = verify_and_get_user_id(raw)
     code = parse_draw_code(raw, x_telegram_start_param)
     with closing(get_db()) as conn:
-        draw = get_draw(conn, code)
+        draw = get_draw(conn, code, user_id)
         if not draw or draw["status"] != "drawn":
             raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
         conn.execute(
@@ -778,7 +791,7 @@ async def api_secret_message_image(
     user_id = verify_and_get_user_id(raw)
     code = parse_draw_code(raw, x_telegram_start_param)
     with open_db() as conn:
-        draw = get_draw(conn, code)
+        draw = get_draw(conn, code, user_id)
         if not draw or draw["status"] != "drawn":
             raise HTTPException(status_code=400, detail="Жеребьёвка ещё не проведена")
         row = conn.execute(

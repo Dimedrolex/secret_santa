@@ -205,19 +205,34 @@ async def on_successful_payment(message: Message):
     if not sp or not message.from_user:
         return
     with open_db() as conn:
-        ok, _, data = _validate(
+        # повторная доставка уже записанного платежа: ничего не делаем
+        if conn.execute(
+            "SELECT 1 FROM star_payments WHERE telegram_payment_charge_id = %s",
+            (sp.telegram_payment_charge_id,),
+        ).fetchone():
+            return
+        ok, reason, data = _validate(
             message.from_user.id, sp.currency, int(sp.total_amount), _payload(sp.invoice_payload), conn
         )
-        if not ok or not data:
+        if ok and data:
+            conn.execute(
+                """INSERT INTO star_payments
+                   (draw_id, user_id, stars_amount, telegram_payment_charge_id, status)
+                   VALUES (%s, %s, %s, %s, 'paid')
+                   ON CONFLICT (telegram_payment_charge_id) DO NOTHING""",
+                (data["draw_id"], message.from_user.id, int(sp.total_amount), sp.telegram_payment_charge_id),
+            )
+            conn.commit()
             return
-        conn.execute(
-            """INSERT INTO star_payments
-               (draw_id, user_id, stars_amount, telegram_payment_charge_id, status)
-               VALUES (%s, %s, %s, %s, 'paid')
-               ON CONFLICT (telegram_payment_charge_id) DO NOTHING""",
-            (data["draw_id"], message.from_user.id, int(sp.total_amount), sp.telegram_payment_charge_id),
+    # платёж использовать нельзя: возвращаем Stars
+    try:
+        await message.bot.refund_star_payment(
+            user_id=message.from_user.id, telegram_payment_charge_id=sp.telegram_payment_charge_id
         )
-        conn.commit()
+        await message.answer(f"Stars возвращены. {reason}")
+    except Exception as exc:
+        print(f"Не удалось вернуть Stars, charge {sp.telegram_payment_charge_id}: {exc}")
+        await message.answer("Оплата не прошла проверку. Напиши организатору бота для возврата Stars.")
 
 
 class InvoiceRequest(BaseModel):
@@ -229,13 +244,19 @@ class ToggleRequest(BaseModel):
     enabled: bool = True
 
 
-def _get_current_draw(conn, code: str | None = None):
+def _get_current_draw(conn, code: str | None = None, user_id: int | None = None):
     if code:
         return conn.execute(
             "SELECT * FROM draws WHERE invite_code = %s AND status <> 'cancelled'", (code,)
         ).fetchone()
+    # без кода приглашения отдаём только свои игры пользователя
+    if not user_id:
+        return None
     return conn.execute(
-        "SELECT * FROM draws WHERE status <> 'cancelled' ORDER BY created_at DESC, id DESC LIMIT 1"
+        """SELECT d.* FROM draws d WHERE d.status <> 'cancelled'
+           AND (d.organizer_user_id = %s OR EXISTS (
+               SELECT 1 FROM draw_participants p WHERE p.draw_id = d.id AND p.user_id = %s))
+           ORDER BY d.created_at DESC, d.id DESC LIMIT 1""", (user_id, user_id)
     ).fetchone()
 
 
@@ -259,7 +280,7 @@ async def create_draw_invoice(
     user_id = verify_and_get_user_id(raw)
     code = _parse_draw_code(raw, x_telegram_start_param)
     with open_db() as conn:
-        draw = _get_current_draw(conn, code)
+        draw = _get_current_draw(conn, code, user_id)
         if not draw or int(draw["organizer_user_id"]) != user_id:
             raise HTTPException(status_code=403, detail="Оплатить запуск может только организатор")
         if draw["status"] != "open":
@@ -298,7 +319,7 @@ async def toggle_test_pay(
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
     with open_db() as conn:
-        draw = _get_current_draw(conn, code)
+        draw = _get_current_draw(conn, code, user_id)
         if not draw:
             raise HTTPException(status_code=404, detail="Розыгрыш не найден")
         if int(draw["organizer_user_id"]) != user_id:
@@ -319,7 +340,7 @@ async def reset_test_user(
     if not is_admin_user(user_id):
         raise HTTPException(status_code=403, detail="Доступ запрещён")
     with open_db() as conn:
-        draw = _get_current_draw(conn, code)
+        draw = _get_current_draw(conn, code, user_id)
         if draw:
             if int(draw["organizer_user_id"]) != user_id:
                 raise HTTPException(status_code=403, detail="Только организатор может сбросить тестовый режим")
