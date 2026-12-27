@@ -2121,6 +2121,10 @@
     }
 
     function handleAppBack() {
+      if (receiverCardVisible) {
+        document.getElementById("receiver-back-btn").click();
+        return;
+      }
       const treeModal = document.getElementById("tree-modal");
       if (treeModal && !treeModal.hidden) {
         treeModal.hidden = true;
