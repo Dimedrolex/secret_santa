@@ -1607,6 +1607,9 @@
           <div class="card-face card-front">
             <span id="front-badge" class="target-badge">КАРТА ЗАПЕЧАТАНА</span>
 
+            <button id="predict-orb" class="po" type="button" aria-label="Открыть получателя"><i class="po-ring r1"></i><i class="po-ring r2"></i><span class="po-ball"><span class="po-gift">🎁</span></span></button>
+            <div class="po-base"></div>
+
             <div class="mystery-art">
               <img src="/static/box_closed.jpg" alt="" onerror="this.style.display='none'" />
               <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#00FFC2" stroke-width="1.6">
@@ -1620,7 +1623,7 @@
                 ТВОЙ ПОЛУЧАТЕЛЬ ГОТОВ
               </div>
               <div id="front-sub" style="font-size: 13px; color: var(--text-muted);">
-                Удерживай кнопку 1,5 секунды, чтобы открыть карточку
+                Коснись сферы, чтобы узнать получателя
               </div>
             </div>
 
@@ -1652,12 +1655,13 @@
               </svg>
             </div>
 
-            <div style="width: 100%;">
+            <div class="po"><i class="po-ring r1"></i><i class="po-ring r2"></i><div class="po-ball"><div class="po-info">
               <div id="receiver-name" class="target-name">—</div>
               <div id="receiver-handle-wrap" style="min-height: 30px; margin-top: 4px;">
                 <span id="receiver-handle" class="handle-chip" style="display: none;"></span>
               </div>
-            </div>
+            </div></div></div>
+            <div class="po-base"></div>
 
             <div class="card-actions">
               <button id="secret-send-btn" class="secret-send-button" type="button">Отправить ему QR-код</button>
@@ -1753,7 +1757,7 @@
         resetRoundDone: "Новый розыгрыш создан",
         frontBadge: "КАРТА ЗАПЕЧАТАНА",
         frontTitle: "ТВОЙ ПОЛУЧАТЕЛЬ ГОТОВ",
-        frontSub: "Удерживай кнопку 1,5 секунды, чтобы открыть карточку",
+        frontSub: "Коснись сферы, чтобы узнать получателя",
         holdAria: "Удерживать для открытия получателя",
         holdBtn: "ЖМИ",
         backBadge: "ЦЕЛЬ РАСКРЫТА",
@@ -1831,7 +1835,7 @@
         resetRoundDone: "New draw created",
         frontBadge: "CARD SEALED",
         frontTitle: "YOUR MATCH IS READY",
-        frontSub: "Hold the button for 1.5 seconds to open the card",
+        frontSub: "Tap the orb to see your recipient",
         holdAria: "Hold to reveal recipient",
         holdBtn: "HOLD",
         backBadge: "TARGET REVEALED",
@@ -2025,7 +2029,7 @@
       elPortalHeading.textContent = t("portalHeading");
       elPortalSub.textContent = t("portalSub");
       elPortalOrb.setAttribute("aria-label", t("portalAria"));
-      elPortalOrbLabel.textContent = t("portalOrb");
+      if (elPortalOrbLabel) elPortalOrbLabel.textContent = t("portalOrb");
       elPortalHint.textContent = t("portalDefaultHint");
       elCreateDraw.textContent = t("createDraw");
       elCreateDrawFromList.textContent = currentLang === "ru" ? "Создать" : "Create";
@@ -2331,6 +2335,12 @@
       ? tg.initDataUnsafe.start_param
       : "";
 
+    // кнопка из уведомления бота передаёт игру в адресе
+    if (!activeStartParam) activeStartParam = new URLSearchParams(location.search).get("startapp") || activeStartParam;
+    // разрешение нужно, чтобы бот мог присылать уведомления
+    if (tg && tg.requestWriteAccess && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9") && !(tg.initDataUnsafe.user || {}).allows_write_to_pm) {
+      try { tg.requestWriteAccess(); } catch (_) {}
+    }
     const inviteStartParam = activeStartParam;
 
     async function api(path, method = "GET", body = null) {
@@ -3002,6 +3012,9 @@
     }
 
     elReceiverOpenBtn.addEventListener("click", openReceiverCard);
+    // оверлей выносим из блока лобби, иначе он обрезается
+    document.body.appendChild(elDrawResultSection);
+    document.getElementById("predict-orb").addEventListener("click", () => revealCard());
     document.getElementById("receiver-back-btn").addEventListener("click", () => {
       receiverCardVisible = false;
       elDrawResultSection.style.display = "none";
@@ -3463,6 +3476,28 @@
   @media (prefers-reduced-motion:reduce) {
     #draw-result-section .draw-stage { animation:none; }
   }
+</style>
+<style>
+  #draw-result-section { position:fixed !important; inset:0; z-index:900; overflow:auto; background:#06170f url('/static/games-bg.jpg') center/cover !important; }
+  #draw-result-section .flip-card { transform:none !important; perspective:none; }
+  #draw-result-section .card-face { transform:none !important; background:none; border:0; box-shadow:none; backdrop-filter:none; justify-content:center; gap:14px; }
+  #draw-result-section .card-back, #draw-result-section .flip-card.flipped .card-front { display:none !important; }
+  #draw-result-section .flip-card.flipped .card-back { display:flex !important; }
+  #draw-result-section :is(.mystery-art,.hold-zone,.reveal-box-thumb) { display:none !important; }
+  .po { position:relative; flex:0 0 auto; width:min(260px,32dvh); aspect-ratio:1; border:0; background:none; padding:0; cursor:pointer; color:#f5efe0; }
+  .po::before { content:""; position:absolute; inset:-12%; border-radius:50%; background:radial-gradient(circle,rgba(232,185,93,.35),transparent 65%); animation:poPulse 3s ease-in-out infinite; }
+  .po-ball { position:absolute; inset:8%; border-radius:50%; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1.5px solid rgba(255,226,158,.5); background:radial-gradient(circle at 32% 28%,rgba(255,245,210,.42),rgba(255,226,158,.08) 28%,transparent 52%),radial-gradient(circle at 50% 62%,rgba(232,185,93,.25),rgba(11,26,22,.9) 72%); box-shadow:inset 0 0 36px rgba(255,226,158,.28),inset 0 -22px 40px #0007,0 18px 50px #0008; }
+  .po-ring { position:absolute; left:-6%; top:31%; width:112%; height:38%; border-radius:50%; border:1.5px solid rgba(255,226,158,.55); box-shadow:0 0 12px rgba(232,185,93,.45); pointer-events:none; z-index:1; animation:poRing 5s ease-in-out infinite alternate; }
+  .po-ring.r2 { animation-delay:-5s; animation-duration:7s; border-color:rgba(232,185,93,.35); }
+  .po-gift { font-size:min(64px,8dvh); filter:drop-shadow(0 0 18px #ffe29e); animation:poFloat 3.2s ease-in-out infinite; }
+  .po-base { width:min(170px,21dvh); height:16px; margin-top:-22px; border-radius:50%; background:linear-gradient(90deg,#3b2d14,#e8b95d,#5b4319); box-shadow:0 6px 18px #0009; flex:0 0 auto; }
+  .po-info { position:relative; z-index:2; width:82%; text-align:center; animation:poAppear .9s ease both; }
+  #draw-result-section .po-info .target-name { font-size:clamp(20px,6vw,28px); text-shadow:0 0 16px #000,0 0 8px #e8b95d; }
+  #draw-result-section .secret-send-button { background:linear-gradient(180deg,#ffe29e,#b88428); color:#24180a; border:0; }
+  @keyframes poFloat { 50% { transform:translateY(-10px); } }
+  @keyframes poPulse { 50% { transform:scale(1.1); opacity:.65; } }
+  @keyframes poRing { from { transform:rotate(-24deg); } to { transform:rotate(24deg); } }
+  @keyframes poAppear { from { opacity:0; transform:scale(.5); filter:blur(10px); } }
 </style>
 </body>
 </html>
