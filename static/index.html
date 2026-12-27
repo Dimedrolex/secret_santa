@@ -2638,7 +2638,9 @@
           startPolling();
         }
       } catch (err) {
-        if (!hasLoadedOnce) {
+        if (!hasLoadedOnce && !activeStartParam && err.message === "Розыгрыш не найден") {
+          setActiveScreen("portal");
+        } else if (!hasLoadedOnce) {
           setActiveScreen("skeleton");
           elSkeletonErrorText.textContent = err.message || t("loadFailed");
           elSkeletonErrorBox.style.display = "block";
