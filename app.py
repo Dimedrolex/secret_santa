@@ -58,6 +58,28 @@ def parse_draw_code(raw: str, explicit_start_param: str | None = None) -> str | 
     return None
 
 
+_notify_tasks: set[asyncio.Task] = set()
+
+
+async def _send_notifications(user_ids: list[int], text: str, code: str) -> None:
+    sep = "&" if "?" in WEBAPP_URL else "?"
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="Открыть игру", web_app=WebAppInfo(url=f"{WEBAPP_URL}{sep}startapp=join_{code}"))]])
+    for uid in user_ids:
+        try:
+            await bot.send_message(uid, text, reply_markup=kb)
+        except Exception as exc:  # бот не запущен или заблокирован пользователем
+            print(f"Уведомление пользователю {uid} не отправлено: {exc}")
+        await asyncio.sleep(0.05)  # не упираемся в лимиты Telegram
+
+
+def notify(user_ids: list[int], text: str, code: str) -> None:
+    """Отправляет уведомления в фоне, не задерживая ответ приложению."""
+    task = asyncio.create_task(_send_notifications(user_ids, text, code))
+    _notify_tasks.add(task)
+    task.add_done_callback(_notify_tasks.discard)
+
+
 def get_draw(conn, code: str | None = None):
     if code:
         return conn.execute(
@@ -590,6 +612,7 @@ async def api_draw(
         except Exception:
             conn.rollback()
             raise
+    notify(ids, f"🎄 В игре «{draw['title']}» прошла жеребьёвка! Открой приложение и узнай, кому даришь подарок.", draw["invite_code"])
     return {"ok": True, "stars_charged": required}
 
 
@@ -686,6 +709,7 @@ async def api_send_secret_message(
         except Exception:
             conn.rollback()
             raise
+    notify([receiver_id], f"🎁 Тайный Санта передал тебе QR-код в игре «{draw['title']}». Открой приложение, чтобы посмотреть.", draw["invite_code"])
     return {"ok": True}
 
 
