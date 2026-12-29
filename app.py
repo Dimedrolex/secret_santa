@@ -324,6 +324,7 @@ async def api_my_draws(x_telegram_init_data: str | None = Header(default=None)):
                 "start_param": f"join_{row['invite_code']}",
                 "status": row["status"],
                 "is_organizer": int(row["organizer_user_id"]) == user_id,
+                "can_delete": int(row["organizer_user_id"]) == user_id or is_admin_user(user_id),
                 "participants_count": int(row["participants_count"] or 0),
             }
             for row in rows
@@ -466,8 +467,8 @@ async def api_delete_draw(
         try:
             conn.execute("BEGIN")
             draw = get_draw(conn, code, user_id)
-            if not draw or int(draw["organizer_user_id"]) != user_id:
-                raise HTTPException(status_code=403, detail="Удалить розыгрыш может только организатор")
+            if not draw or (int(draw["organizer_user_id"]) != user_id and not is_admin_user(user_id)):
+                raise HTTPException(status_code=403, detail="Удалить розыгрыш может только организатор или админ")
             conn.execute(
                 "UPDATE draws SET status = 'cancelled', cancelled_at = now() WHERE id = %s",
                 (draw["id"],),
