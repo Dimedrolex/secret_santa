@@ -305,14 +305,16 @@ async def api_my_draws(x_telegram_init_data: str | None = Header(default=None)):
     user_id = verify_and_get_user_id(x_telegram_init_data or "")
     with open_db() as conn:
         rows = conn.execute(
-            """SELECT d.id, d.title, d.invite_code, d.status, d.created_at,
+            """SELECT d.id, d.title, d.invite_code, d.status, d.created_at, d.organizer_user_id,
                       COUNT(p.user_id) AS participants_count
                FROM draws d
                LEFT JOIN draw_participants p ON p.draw_id = d.id
-               WHERE d.organizer_user_id = %s AND d.status <> 'cancelled'
+               WHERE d.status <> 'cancelled'
+                 AND (d.organizer_user_id = %s OR EXISTS (
+                     SELECT 1 FROM draw_participants m WHERE m.draw_id = d.id AND m.user_id = %s))
                GROUP BY d.id
                ORDER BY d.created_at DESC, d.id DESC""",
-            (user_id,),
+            (user_id, user_id),
         ).fetchall()
     return {
         "draws": [
@@ -321,6 +323,7 @@ async def api_my_draws(x_telegram_init_data: str | None = Header(default=None)):
                 "title": row["title"] or "Тайный Санта",
                 "start_param": f"join_{row['invite_code']}",
                 "status": row["status"],
+                "is_organizer": int(row["organizer_user_id"]) == user_id,
                 "participants_count": int(row["participants_count"] or 0),
             }
             for row in rows
