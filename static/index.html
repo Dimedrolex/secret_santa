@@ -1711,6 +1711,8 @@
     if (tg) {
       tg.ready();
       tg.expand();
+      // свайп по списку не должен сворачивать приложение
+      if (tg.disableVerticalSwipes && tg.isVersionAtLeast && tg.isVersionAtLeast("7.7")) tg.disableVerticalSwipes();
       if (tg.setHeaderColor) tg.setHeaderColor("#0B0F19");
       if (tg.setBackgroundColor) tg.setBackgroundColor("#0B0F19");
     }
@@ -2129,7 +2131,7 @@
       }
       const treeModal = document.getElementById("tree-modal");
       if (treeModal && !treeModal.hidden) {
-        treeModal.hidden = true;
+        document.getElementById("tree-close").click(); // снимает и блокировку прокрутки
         return;
       }
       if (elCreateDrawModal && elCreateDrawModal.style.display !== "none") {
@@ -3555,6 +3557,11 @@
   #draw-settings-form { position:relative; }
   #draw-settings-form .draw-info-heading { padding-right:44px; }
   #draw-edit-toggle { position:absolute; top:8px; right:10px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(226,184,112,.45); background:none; color:#f4dfb3; font-size:17px; line-height:1; }
+</style>
+<style>
+  /* прокручивается вся страница, а не body внутри неё */
+  html:has(#screen-draws.active), html:has(#screen-lobby.active) { overflow-x:hidden; overflow-y:auto; }
+  body:has(#screen-draws.active), body:has(#screen-lobby.active) { overflow:visible !important; overscroll-behavior:auto !important; height:auto; }
 </style>
 </body>
 </html>
