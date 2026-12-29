@@ -1977,6 +1977,55 @@
     const elDrawInfoTitle = document.getElementById("draw-info-title");
     const elDrawInfoBudget = document.getElementById("draw-info-budget");
     const elDrawInfoRules = document.getElementById("draw-info-rules");
+
+    // ссылки из подсказок делаем нажимаемыми; текст вставляется только как текст
+    function copyButton(value, label) {
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "hint-copy";
+        copy.textContent = label;
+        copy.addEventListener("click", async () => {
+          let ok = false;
+          try { await navigator.clipboard.writeText(value); ok = true; } catch (_) {
+            const area = document.createElement("textarea");
+            area.value = value;
+            document.body.append(area);
+            area.select();
+            ok = document.execCommand("copy");
+            area.remove();
+          }
+          showToast(ok ? (currentLang === "ru" ? "Скопировано" : "Copied")
+                       : (currentLang === "ru" ? "Не удалось скопировать" : "Could not copy"), !ok);
+        });
+        return copy;
+    }
+
+    function showHints(box, text) {
+      box.replaceChildren();
+      if (!text) return;
+      box.append(currentLang === "ru" ? "Подсказки: " : "Hints: ");
+      text.split(/((?:https?:\/\/|www\.|(?:ozon\.ru|wildberries\.ru|wb\.ru|market\.yandex\.ru)\/)[^\s<>"]+)/i).forEach((part, i) => {
+        if (i % 2 === 0) { box.append(part); return; }
+        const tail = (part.match(/[.,!?;:)]+$/) || [""])[0];
+        const raw = part.slice(0, part.length - tail.length);
+        let url;
+        try { url = new URL(/^https?:/i.test(raw) ? raw : "https://" + raw); } catch (_) { box.append(part); return; }
+        const link = document.createElement("a");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Открыть ссылку (" + url.hostname.replace(/^www\./, "") + ")";
+        if (currentLang !== "ru") link.textContent = "Open link (" + url.hostname.replace(/^www\./, "") + ")";
+        link.addEventListener("click", (e) => {
+          if (tg && tg.openLink && tg.initData) { e.preventDefault(); tg.openLink(url.href); }
+        });
+        const copy = copyButton(url.href, currentLang === "ru" ? "Копировать" : "Copy");
+        box.append(link, " ", copy, tail);
+      });
+      const all = copyButton(text, currentLang === "ru" ? "Копировать всё" : "Copy all");
+      all.classList.add("all");
+      box.append(all);
+    }
     const elQrAlert = document.getElementById("qr-alert");
     const elQrAlertTitle = document.getElementById("qr-alert-title");
     const elQrAlertHint = document.getElementById("qr-alert-hint");
@@ -2499,7 +2548,7 @@
       const draw = (data && data.draw) || {};
       elDrawInfoTitle.textContent = draw.title || (currentLang === "ru" ? "Тайный Санта" : "Secret Santa");
       elDrawInfoBudget.textContent = draw.budget ? (currentLang === "ru" ? "Бюджет: " : "Budget: ") + draw.budget : "";
-      elDrawInfoRules.textContent = draw.rules ? (currentLang === "ru" ? "Подсказки: " : "Hints: ") + draw.rules : "";
+      showHints(elDrawInfoRules, draw.rules);
       elDrawSettingsForm.style.display = draw && Object.keys(draw).length && !data.draw_done ? "block" : "none";
       elDrawSettingsControls.style.display = data.me && data.me.is_organizer && !data.draw_done ? "block" : "none";
       if (document.activeElement !== elDrawTitleInput) elDrawTitleInput.value = draw.title || "";
@@ -3562,6 +3611,12 @@
   #draw-settings-form { position:relative; }
   #draw-settings-form .draw-info-heading { padding-right:44px; }
   #draw-edit-toggle { position:absolute; top:8px; right:10px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(226,184,112,.45); background:none; color:#f4dfb3; font-size:17px; line-height:1; }
+</style>
+<style>
+  #draw-info-rules { white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; }
+  .hint-copy.all { display:block; margin-top:10px; }
+  .hint-copy { padding:4px 10px; border-radius:9px; border:1px solid rgba(226,184,112,.45); background:none; color:#f4dfb3; font:700 12px Manrope,sans-serif; }
+  #draw-info-rules a { color:#ffd98a; font-weight:700; text-decoration:underline; }
 </style>
 </body>
 </html>
