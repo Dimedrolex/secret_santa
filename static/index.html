@@ -2739,10 +2739,13 @@
             : "участников";
           count.textContent = participantCount + (currentLang === "ru" ? " " + participantWord : " participants");
           meta.append(status, count);
-          if (draw.is_organizer === false) {
+          row.classList.add(draw.is_organizer === false ? "is-member" : "is-own");
+          {
             const role = document.createElement("span");
             role.className = "my-draw-count";
-            role.textContent = currentLang === "ru" ? "· Участник" : "· Member";
+            role.className = "my-draw-role";
+            const member = draw.is_organizer === false;
+            role.textContent = currentLang === "ru" ? (member ? "Участник" : "Организатор") : (member ? "Member" : "Organizer");
             meta.append(role);
           }
           button.append(name, meta);
@@ -3617,6 +3620,12 @@
   .hint-copy.all { display:block; margin-top:10px; }
   .hint-copy { padding:4px 10px; border-radius:9px; border:1px solid rgba(226,184,112,.45); background:none; color:#f4dfb3; font:700 12px Manrope,sans-serif; }
   #draw-info-rules a { color:#ffd98a; font-weight:700; text-decoration:underline; }
+</style>
+<style>
+  body:has(#screen-draws.active) .my-draw-row.is-own { border-color:#e8b95d; background:linear-gradient(135deg,rgba(92,66,20,.92),rgba(40,34,16,.9)); }
+  body:has(#screen-draws.active) .my-draw-row.is-member { border-color:#6fa8d6; background:linear-gradient(135deg,rgba(24,56,82,.92),rgba(12,32,44,.9)); }
+  .my-draw-role { padding:4px 10px; border-radius:999px; font:700 11px Manrope,sans-serif; background:#e8b95d; color:#24180a; }
+  .is-member .my-draw-role { background:#8cc4ee; color:#0a2236; }
 </style>
 </body>
 </html>
