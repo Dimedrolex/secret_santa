@@ -2741,7 +2741,7 @@
           });
 
           row.append(button);
-          if (draw.is_organizer !== false) row.append(deleteButton);
+          if (draw.can_delete ?? draw.is_organizer !== false) row.append(deleteButton);
           elMyDrawsList.appendChild(row);
         });
         setActiveScreen("draws");
